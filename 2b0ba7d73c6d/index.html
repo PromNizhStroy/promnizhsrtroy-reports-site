@@ -18,6 +18,7 @@ a:hover{text-decoration:underline}
 .plan-block{margin-top:34px;padding-top:18px;border-top:1px solid #d8dee6}
 .plan-block h2{font-size:16px;color:#143b42;margin:0 0 8px}
 .idx-toolbar{display:flex;justify-content:flex-end;margin-bottom:10px}
+.arch-date{font-size:13px;color:#667281}
 
 /* Экран отказа — единственное, что на странице есть до проверки ключа.
    Содержимое лежит в <template> (см. authMountPage) и в документ попадает
@@ -188,6 +189,14 @@ a:hover{text-decoration:underline}
 захватки и сроки, убрать в архив.<br>
 <strong>Начальникам участков сюда не нужно.</strong> Если в списке работ чего-то не
 хватает — напишите об этом в форме отчёта, в поле «Замечания к списку работ».</p>
+</div>
+
+<div class="plan-block" id="archiveBlock" hidden>
+<h2>Архив — завершённые объекты</h2>
+<ul id="archiveList"></ul>
+<p class="hint">Формы начальников участков по этим объектам сняты; в понедельничной
+проверке, отчёте по объектам и сводке их нет. Данные и отчёты прошлых недель
+сохранены. Вернуть объект — кнопка «Вернуть из архива» в его редакторе плана.</p>
 </div>
 
 
@@ -424,6 +433,7 @@ a:hover{text-decoration:underline}
     <li><a href="#of-s7">Поручения</a></li>
     <li><a href="#of-s8">Журнал изменений</a></li>
     <li><a href="#of-s9">Новый проект</a></li>
+    <li><a href="#of-s10">Проект в архив</a></li>
   </ol>
 </div>
 <p class="help-link-other">Хотите посмотреть, как выглядит форма у начальника участка?
@@ -509,6 +519,16 @@ a:hover{text-decoration:underline}
 обновите страницу: объект появится в списке, а ниже формы, в «Последних заявках», —
 итог: создан и с каким кодом, загрузился ли график, или почему не создан.</p>
 <figure><img src="help/img/office-09-new-project.png" loading="lazy" alt="Форма «Новый проект»" onerror="this.style.display='none'"><figcaption>Создать проект: название, договор, НУ, график</figcaption></figure>
+</div>
+
+<div class="help-step" id="of-s10">
+<p><strong>10. Проект в архив.</strong> Объект закончен — откройте его редактор
+плана, внизу блок <strong>«Архив проекта»</strong>, кнопка <strong>«В архив»</strong>
+и подтверждение. Через 5–10 минут форма начальника участка по объекту исчезнет,
+объект пропадёт из понедельничной проверки и отчёта по объектам, а на главной
+переедет в блок <strong>«Архив»</strong>. Данные и отчёты прошлых недель
+сохраняются. Вернуть — в редакторе архивного объекта кнопка
+<strong>«Вернуть из архива»</strong>. Итог виден в «Последних заявках» на главной.</p>
 </div></div>
   <div id="helpSectionDirector" class="help-section"><div class="help-toc">
   <p>Оглавление:</p>
@@ -522,6 +542,7 @@ a:hover{text-decoration:underline}
     <li><a href="#of-s7">Поручения</a></li>
     <li><a href="#of-s8">Журнал изменений</a></li>
     <li><a href="#of-s9">Новый проект</a></li>
+    <li><a href="#of-s10">Проект в архив</a></li>
   </ol>
 </div>
 <p class="help-link-other">Хотите посмотреть, как выглядит форма у начальника участка?
@@ -607,6 +628,16 @@ a:hover{text-decoration:underline}
 обновите страницу: объект появится в списке, а ниже формы, в «Последних заявках», —
 итог: создан и с каким кодом, загрузился ли график, или почему не создан.</p>
 <figure><img src="help/img/office-09-new-project.png" loading="lazy" alt="Форма «Новый проект»" onerror="this.style.display='none'"><figcaption>Создать проект: название, договор, НУ, график</figcaption></figure>
+</div>
+
+<div class="help-step" id="of-s10">
+<p><strong>10. Проект в архив.</strong> Объект закончен — откройте его редактор
+плана, внизу блок <strong>«Архив проекта»</strong>, кнопка <strong>«В архив»</strong>
+и подтверждение. Через 5–10 минут форма начальника участка по объекту исчезнет,
+объект пропадёт из понедельничной проверки и отчёта по объектам, а на главной
+переедет в блок <strong>«Архив»</strong>. Данные и отчёты прошлых недель
+сохраняются. Вернуть — в редакторе архивного объекта кнопка
+<strong>«Вернуть из архива»</strong>. Итог виден в «Последних заявках» на главной.</p>
 </div>
 
 <div class="help-h3" id="dir-people">Раздел «Сотрудники»</div>
@@ -1437,6 +1468,19 @@ function npStatusText(s) {
   const when = at.length >= 16 ? at.slice(8, 10) + '.' + at.slice(5, 7) + ' ' + at.slice(11, 16) : esc(at);
   const title = esc(s.name || '—') + (s.internal_name ? ' <span class="st-note">(' + esc(s.internal_name) + ')</span>' : '');
   let res;
+  // Архив объекта (кнопки в редакторе плана) — в том же списке.
+  if (s.kind === 'archive' || s.kind === 'restore') {
+    const note = s.reason ? '<br><span class="st-note">' + esc(s.reason) + '</span>' : '';
+    if (s.status === 'archived') {
+      res = '<span class="st-ok">отправлен в архив' + (s.code ? ' — ' + esc(s.code) : '') + '</span>' + note;
+    } else if (s.status === 'restored') {
+      res = '<span class="st-ok">возвращён из архива' + (s.code ? ' — ' + esc(s.code) : '') + '</span>' + note;
+    } else {
+      res = '<span class="st-err">' + (s.kind === 'archive' ? 'в архив не отправлен' : 'из архива не возвращён') +
+            '</span>' + (s.reason ? '<br><span class="st-note">' + esc(s.reason) + '</span>' : '');
+    }
+    return '<tr><td>' + when + '</td><td>' + title + '</td><td>' + res + '</td></tr>';
+  }
   if (s.status === 'created') {
     res = '<span class="st-ok">создан' + (s.code ? ' — ' + esc(s.code) : '') + '</span>' +
           (s.approved ? ' <span class="st-note">(одобрено администратором)</span>' : '') +
@@ -1660,26 +1704,45 @@ async function bootstrap() {
 
   // «Все объекты» — про роль, а не про число строк: начальник участка, у
   // которого сейчас оба объекта, ведёт именно эти два, а не «все».
+  // Начальнику участка в шапке — его объекты без архивных.
+  const mine = allowed.filter(o => !o.archived);
   const scope = authMayEditPlan(who)
     ? 'все объекты'
-    : (allowed.length > 1 ? 'объекты ' : 'объект ') +
-      allowed.map(o => o.code).join(', ');
+    : !mine.length ? 'активных объектов нет'
+    : (mine.length > 1 ? 'объекты ' : 'объект ') + mine.map(o => o.code).join(', ');
   document.getElementById('whoami').textContent =
     (who.name || '') + (who.name ? ' — ' : '') + scope +
     (who.role ? ' (' + authRoleLabel(who.role) + ')' : '');
 
-  document.getElementById('objList').innerHTML = allowed.map(o =>
-    '<li><a href="' + esc(authLink(o.file, who)) + '">' +
-    esc(o.name) + ' (' + esc(o.code) + ')</a></li>').join('');
+  // Архивные объекты (tools/weekly/apply_archive.py) — не в списке форм и
+  // не в списке редакторов: у них свой блок «Архив», и только для офиса и
+  // директора. Формы архивного объекта на сайте нет вовсе.
+  const active = allowed.filter(o => !o.archived);
+  document.getElementById('objList').innerHTML = active.length
+    ? active.map(o =>
+        '<li><a href="' + esc(authLink(o.file, who)) + '">' +
+        esc(o.name) + ' (' + esc(o.code) + ')</a></li>').join('')
+    : '<li>Объектов для отчёта сейчас нет.</li>';
 
   // Редактор плана — только офису и директору: начальнику участка ссылка на
   // него не показывается вовсе, а страница его всё равно не пустит.
   if (authMayEditPlan(who)) {
     document.getElementById('planBlock').hidden = false;
-    document.getElementById('planList').innerHTML = allowed
+    document.getElementById('planList').innerHTML = active
       .filter(o => o.plan).map(o =>
         '<li><a href="' + esc(authLink(o.plan, who)) + '">' +
         esc(o.name) + ' (' + esc(o.code) + ')</a></li>').join('');
+    const archived = allowed.filter(o => o.archived && o.plan);
+    if (archived.length) {
+      document.getElementById('archiveBlock').hidden = false;
+      document.getElementById('archiveList').innerHTML = archived.map(o =>
+        '<li><a href="' + esc(authLink(o.plan, who)) + '">' +
+        esc(o.name) + ' (' + esc(o.code) + ')</a>' +
+        (o.archived_at ? ' <span class="arch-date">в архиве с ' +
+          esc(o.archived_at.slice(8, 10) + '.' + o.archived_at.slice(5, 7) + '.' +
+              o.archived_at.slice(0, 4)) + '</span>' : '') +
+        '</li>').join('');
+    }
   }
 
   // Раздел «Сотрудники». Не директору он не расшифруется, поэтому проверка

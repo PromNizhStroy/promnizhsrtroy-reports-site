@@ -201,6 +201,11 @@ input:focus,select:focus,textarea:focus{
 .grafik-last li{margin:2px 0}
 .grafik-bad{background:var(--red);border-color:var(--red-border)}
 .grafik-state{font-size:13px;color:var(--muted);margin-left:4px}
+/* Архив проекта: у архивного — жёлтая плашка сверху, у живого — блок внизу. */
+.arch-box{border:1px solid var(--line);border-radius:8px;background:var(--soft);
+  padding:14px 18px;margin:24px 0 0}
+.arch-box h2{margin:0 0 6px;font-size:16px;border:0;padding:0}
+.arch-box.arch-on{background:var(--warn);border-color:#f39c12;margin:0 0 18px}
 .plan-read{display:block;padding:4px 6px;font-size:12px;color:var(--muted);
   white-space:nowrap}
 
@@ -305,6 +310,7 @@ input:focus,select:focus,textarea:focus{
   <p class="subtitle">Объект: <strong>Тепляк - этап №5 46602-5-14-АР</strong> &nbsp;|&nbsp; код
      <strong>TEPL5AR</strong> &nbsp;|&nbsp; работ в плане:
      <strong><span id="hdr-count"></span></strong></p>
+
 
   <div style="max-width:340px;margin-bottom:16px">
     <label for="f-author">Кто правит</label>
@@ -416,6 +422,18 @@ input:focus,select:focus,textarea:focus{
 
   <h2>Что уйдёт при сохранении</h2>
   <div class="changes-box" id="changesBox">Пока ничего не изменено.</div>
+
+  <div class="arch-box" id="archBox">
+    <h2>Архив проекта</h2>
+    <p class="grafik-note">Объект закончен — отправьте его в архив. Форма начальника
+      участка исчезнет с сайта, объект выпадет из понедельничной проверки, напоминаний,
+      отчёта по объектам и сводки. Ничего не удаляется: план, поручения и отчёты
+      прошлых недель остаются, вернуть объект можно в любой момент. Карточка проекта
+      в Кайтене не меняется.</p>
+    <div class="grafik-row">
+      <button type="button" class="danger" id="btnArchive" data-restore="0">В архив</button>
+    </div>
+  </div>
 </div>
 </template>
 
@@ -565,6 +583,7 @@ input:focus,select:focus,textarea:focus{
     <li><a href="#of-s7">Поручения</a></li>
     <li><a href="#of-s8">Журнал изменений</a></li>
     <li><a href="#of-s9">Новый проект</a></li>
+    <li><a href="#of-s10">Проект в архив</a></li>
   </ol>
 </div>
 <p class="help-link-other">Хотите посмотреть, как выглядит форма у начальника участка?
@@ -650,6 +669,16 @@ input:focus,select:focus,textarea:focus{
 обновите страницу: объект появится в списке, а ниже формы, в «Последних заявках», —
 итог: создан и с каким кодом, загрузился ли график, или почему не создан.</p>
 <figure><img src="../help/img/office-09-new-project.png" loading="lazy" alt="Форма «Новый проект»" onerror="this.style.display='none'"><figcaption>Создать проект: название, договор, НУ, график</figcaption></figure>
+</div>
+
+<div class="help-step" id="of-s10">
+<p><strong>10. Проект в архив.</strong> Объект закончен — откройте его редактор
+плана, внизу блок <strong>«Архив проекта»</strong>, кнопка <strong>«В архив»</strong>
+и подтверждение. Через 5–10 минут форма начальника участка по объекту исчезнет,
+объект пропадёт из понедельничной проверки и отчёта по объектам, а на главной
+переедет в блок <strong>«Архив»</strong>. Данные и отчёты прошлых недель
+сохраняются. Вернуть — в редакторе архивного объекта кнопка
+<strong>«Вернуть из архива»</strong>. Итог виден в «Последних заявках» на главной.</p>
 </div></div>
   <div id="helpSectionDirector" class="help-section"><div class="help-toc">
   <p>Оглавление:</p>
@@ -663,6 +692,7 @@ input:focus,select:focus,textarea:focus{
     <li><a href="#of-s7">Поручения</a></li>
     <li><a href="#of-s8">Журнал изменений</a></li>
     <li><a href="#of-s9">Новый проект</a></li>
+    <li><a href="#of-s10">Проект в архив</a></li>
   </ol>
 </div>
 <p class="help-link-other">Хотите посмотреть, как выглядит форма у начальника участка?
@@ -748,6 +778,16 @@ input:focus,select:focus,textarea:focus{
 обновите страницу: объект появится в списке, а ниже формы, в «Последних заявках», —
 итог: создан и с каким кодом, загрузился ли график, или почему не создан.</p>
 <figure><img src="../help/img/office-09-new-project.png" loading="lazy" alt="Форма «Новый проект»" onerror="this.style.display='none'"><figcaption>Создать проект: название, договор, НУ, график</figcaption></figure>
+</div>
+
+<div class="help-step" id="of-s10">
+<p><strong>10. Проект в архив.</strong> Объект закончен — откройте его редактор
+плана, внизу блок <strong>«Архив проекта»</strong>, кнопка <strong>«В архив»</strong>
+и подтверждение. Через 5–10 минут форма начальника участка по объекту исчезнет,
+объект пропадёт из понедельничной проверки и отчёта по объектам, а на главной
+переедет в блок <strong>«Архив»</strong>. Данные и отчёты прошлых недель
+сохраняются. Вернуть — в редакторе архивного объекта кнопка
+<strong>«Вернуть из архива»</strong>. Итог виден в «Последних заявках» на главной.</p>
 </div>
 
 <div class="help-h3" id="dir-people">Раздел «Сотрудники»</div>
@@ -2387,6 +2427,49 @@ async function sendEnvelope(payload, kind) {
   throw new Error('не удалось подобрать свободное имя файла');
 }
 
+// ── Архив проекта ──────────────────────────────────────────────────────────
+// «В архив» и «Вернуть из архива»: конверт в plan/<КОД>/… той же дорогой, что
+// загрузка графика. Право (офис, директор) ещё раз проверяет мини —
+// tools/weekly/apply_archive.py; здесь — подтверждение и отправка.
+async function doArchive(restore) {
+  const kind = restore ? 'object_restore' : 'object_archive';
+  const question = restore
+    ? 'Вернуть проект ' + OBJECT_CODE + ' из архива?\n\nФорма начальника участка снова ' +
+      'появится на сайте, объект вернётся в понедельничную проверку и отчёт по объектам.'
+    : 'Отправить проект ' + OBJECT_CODE + ' в архив?\n\nФорма начальника участка исчезнет ' +
+      'с сайта, объект выпадет из понедельничной проверки, напоминаний и отчёта по ' +
+      'объектам. Данные и отчёты прошлых недель сохранятся. Вернуть можно кнопкой ' +
+      '«Вернуть из архива» на этой странице.';
+  if (!confirm(question)) return;
+  const btn = document.getElementById('btnArchive');
+  const label = restore ? 'Вернуть из архива' : 'В архив';
+  if (btn) { btn.disabled = true; btn.textContent = 'Отправляем…'; }
+  showBanner('sending', 'Отправляем…', {
+    text: 'Просьба шифруется и уходит на разбор. Не закрывайте страницу.'});
+  try {
+    await sendEnvelope({
+      kind: kind,
+      v: 1,
+      object_code: OBJECT_CODE,
+      object_name: OBJECT_NAME,
+      requested_at: new Date().toISOString(),
+      reporter_key: (WHO && WHO.key) || '',
+      author: (WHO && WHO.name) || '',
+    }, kind);
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+    showBanner('error', restore ? 'Вернуть не удалось' : 'В архив не отправлено', {
+      text: (e && e.message ? e.message : 'неизвестная ошибка') +
+            '. Объект остался как был. Попробуйте ещё раз или скажите Артёму.'});
+    return;
+  }
+  if (btn) { btn.textContent = 'Отправлено ✓'; }
+  showBanner('ok', restore ? 'Просьба вернуть из архива отправлена'
+                           : 'Просьба отправить в архив отправлена', {
+    text: 'Через 5–10 минут сайт обновится. Итог — в «Последних заявках» на ' +
+          'главной странице.'});
+}
+
 async function doUpload() {
   const input = document.getElementById('grafikFile');
   const btn = document.getElementById('btnUpload');
@@ -2640,6 +2723,16 @@ function wire() {
     showArchived = !showArchived;
     renderTable();
   }));
+
+  const archBtn = document.getElementById('btnArchive');
+  if (archBtn) archBtn.addEventListener('click', () => {
+    const restore = archBtn.dataset.restore === '1';
+    try {
+      doArchive(restore).catch(e => showError('Просьба не отправлена.', e));
+    } catch (e) {
+      showError('Просьба не отправлена.', e);
+    }
+  });
 
   document.getElementById('btnUpload').addEventListener('click', () => {
     try {
