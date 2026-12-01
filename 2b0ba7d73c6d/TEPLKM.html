@@ -347,6 +347,29 @@ tr.row-explained td{border-color:var(--green-border)}
 @media print{#journalBox{display:none !important}}
 
 
+/* Потребности на снабжение: строки, уже заведённые в реестре */
+.nd-reg{margin:6px 0 14px}
+.nd-reg-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:4px 0 8px;
+  font-size:13px;color:var(--muted)}
+.nd-toggle{background:#fff;border:1px solid var(--line);border-radius:5px;padding:4px 10px;
+  font-size:12px;color:#176f7d;cursor:pointer;min-height:0}
+.nd-st{display:inline-block;padding:2px 7px;border-radius:10px;font-size:12px;
+  white-space:nowrap;background:#eef2f5;color:#41505f}
+.nd-st-req{background:#eef2f5;color:#41505f}
+.nd-st-ok{background:#e3eefc;color:#1d4f91}
+.nd-st-tr{background:#f1e8fb;color:#5b2d8c}
+.nd-st-dl{background:#e4f4e8;color:#1a6b37}
+.nd-local{font-size:11px;color:var(--muted);display:block}
+.nd-deliver{background:#fff;border:1px solid #1a6b37;color:#1a6b37;border-radius:5px;
+  padding:3px 8px;font-size:12px;cursor:pointer;min-height:0;white-space:nowrap}
+.nd-deliver:disabled{opacity:.5;cursor:default}
+.nd-msg{font-size:13px;margin:6px 0 0;min-height:1em}
+.nd-msg.bad{color:#c0392b}
+.nd-msg.ok{color:#1a6b37}
+.nd-hint{font-size:12px;color:var(--muted);margin:4px 0 8px}
+@media print{.nd-deliver,.nd-toggle{display:none}}
+
+
 /* ── Кнопка «Инструкция» на формах ─────────────────────────────────────── */
 #btnHelp{min-width:38px;font-weight:700;color:#176f7d;border-color:#176f7d}
 #btnHelp:hover{background:#f0f8fa}
@@ -583,12 +606,32 @@ tr.row-explained td{border-color:var(--green-border)}
   </p>
   <textarea id="f-plan-notes" placeholder="Каждое замечание с новой строки"></textarea>
 
-  <h2>Потребности на следующую неделю (<span id="needs-week-range"></span>)</h2>
+  <h2>Потребности на снабжение</h2>
+  <div class="nd-reg" id="ndReg" hidden>
+    <div class="nd-reg-head">
+      <span id="ndRegCount"></span>
+      <button type="button" class="nd-toggle" id="ndShowDelivered" hidden></button>
+    </div>
+    <table class="needs-table" id="ndRegTable">
+      <thead><tr>
+        <th style="width:150px">Статус</th><th style="width:90px">Вид</th><th>Что нужно</th>
+        <th style="width:70px">Кол-во</th><th style="width:100px">Сумма, руб.</th>
+        <th style="width:95px">Нужно к дате</th><th style="width:120px">Тип расхода</th>
+        <th style="width:100px"></th>
+      </tr></thead>
+      <tbody id="ndRegBody"></tbody>
+    </table>
+    <p class="nd-msg" id="ndMsg"></p>
+  </div>
   <div class="needs-section">
+    <p class="nd-hint">Новые строки уходят вместе с отчётом кнопкой «Отправить» и
+    получают статус «Запрошено». Дальше их согласует сметный отдел и передаёт в
+    снабжение; когда привезли — нажмите «Доставлено» в списке выше.</p>
     <table class="needs-table" id="needsTable">
       <thead><tr>
         <th>Вид</th><th>Описание</th><th style="width:80px">Кол-во</th>
         <th style="width:110px">Сумма, руб.</th><th style="width:110px">Нужно к дате</th>
+        <th style="width:150px">Тип расхода</th>
         <th style="width:36px"></th>
       </tr></thead>
       <tbody id="needsTbody"></tbody>
@@ -1106,6 +1149,9 @@ const AUTH_ENTRIES = [{"p": "p-001", "n": "Мажоров А.В.", "r": "site_he
 // по хэшам персональных ключей. Ни фамилий, ни правок открытым текстом здесь
 // нет. См. tools/weekly/section_crypto.py.
 const JOURNAL_SECTION = {"purpose": "journal:TEPLKM", "salt": "2b0ba7d73c6d|journal:TEPLKM", "data": {"v": 1, "alg": "A256GCM", "iv": "BIRy/QOyQHPGTngk", "ct": "b/w+9+NUxwgcKX93JWzaoobi6fghgrbJJOozi122rK3X2BPJoFnbrJCKf7f6JbkbHq9CFwR1cBBefhYmb58UpCRsMTMYtfsQ556hFfnF92akhOqLCeG4TXTedpIj9WxaF7LgTzDrArf7cA+wXLpsDwT9aHGk2g6jXnis2bIayafGcVzStQv27bPRpFcvAfJl26b63FsUCfOOh5B8O1F3GpbcB1Y3TIKKKGH3RzqHZHOl6swyZtljBSJFwAskWs3o6TEcPryRx1RyPfQkH60tuFLyxOqupa3bHKZKfHHMoaWjZIN/j4Pq2qamu5hqLOB7n6OtK4sPefCWGtRM5PZLpxN9ivdxuqOPohR58gg5KDjhVdUHnoEwEeLdTtNJ/uzGuncKmqfSfNU5h1+T4rC3fkY3opLX/oc8+xGRBcuyp9989Xwfqg0RA/45qnEVcvPpOWYEs3/rD5RFecX7CfwF+hTEfPIPQG3QPy8BW6SGnYb2HvUblOkq3nXxYIehber4sLlqyZMQh8/qq+n08v5Ei+qcFoqphNg7i2Np/RLZyB0+Gc/4zaCMl2aE6ajLDUWpPLMQPEqBqzv/qBPTx1s5Cb3fKndZFYD8TetxM2GA4Vmef11JMZuwXZpNTNCEkHm0G4hPyV1H7EHtHD87+rV62X/9bnsPayPPL0qU2sDsdq78Uah0Irh7CxIU/KgiFTssekG/XFDjvGbDImX5pNyZ0ZW8zv8yKQMmPjNDxb0cDk+LhPV6HDgkF53CxtJZMBtKqSdFXCZMfS9aB8TDLJnMr4nXH1WKdc3+GTkY44fB+1BC3ZzQtLlKML/sLCbzvYeUFPQJfXKiXc3kpNOPXOw0gIaBnIHNfzqgmfY7AEcH+2SYTvvyCquAtk5hJpMmbzINg7bAaCmpofpXUMERWvViDA6q3JFQfRuzMXGL3gGw7Gn1tNi8OL9gaBbuhl13ksic1JSYBgMm6h1f3eR8gS1ujdiBs9ev6J0bWweE18JOfT8kSZw58WZQoWe9+IR1hLkWUWAfgPCoChAvOdegAkCyEH1wqghKQ/fSdLdSFMX7iwKtlDW7MLoczPIPfIy+Cz31TpfdFuFkUjRo64nuy+N4VgaLHRFAKk6SCde0FurpHFPQChA/zu2FnHVcZ3HT555d2lLiKzKqB5D6hWaQJZlHSMeb1ehTl2PfDWU6M1y/09ws0yYpIZNuLqcwlgaZG9qCjF9kCh030zUzvwHUHs7FQdskJroQyLp+zIv/c5HNqiAoikUMN4qD2JYEQCDOylzE3FYB/uNkqNLPkxfaGObI4A58MisWmB96x49Yz9if5/L/GBeBPv47y/jpBKSZlPOqxXCzuQHoFoiBxXhWi0p2/+lt1Ot/8yyO465zpJyKHKtXJY3EytAs8wUSZmaLO3mtsF47YaibFvaDBoSZt9dCe5y+ic7TadcPb0szaZF1sphvZ8hd2PwT744c2KkDT4bBzIAqLlhydMyTd0kvRYeGUuwmWWj83gGmOGk8yrLRO6fMT21nCnMwsd26Uu/dau0D5uRLzyXqIXMXcew7l4u3NJQeVeSv/5SU6Hk5J2rxQ8la9p+OJMj/ndxNuIGlAjyYzUwLGmpxxWqhxFOebSMAaMr5iqUae/mk7c1E4+3Qa/O/KL17pFV9gRpmBBg9H4F+k8+o5effSBanrgGru2R5q3y+SKDO0gmpylvvW+opi7FJGANTGBcn14h9UzpiWubDWfnTAMC4yY7vvHMft5RtetUPVSKStikMNBiXlEtWTp3kJktKom+aaDvj6uwQrFdRbtZpu59SyGAmYEe3O3+vXu5zaPhi5IMLu6U3oAR215Sqdeyn+FtsUe2zNECN5WjkusuPylZSVGSeOUw5C1iilwQUz3mWlUJBYkRD6j/CZHx8+83W32xFZXAH4YbSTW2RY8aZu2wlS9WveagRbxSfoczNtf0aye0Jpw5rkRBiwxCeshSCi8WpMFwp40LWoF0sBCdNnzWDVyG94z5U7IfE0SL4+aMmxsW9pui60wZ79JDS8B2wz+bTPT2OmxVtqflD2uQ1fd12T7Am8bn0svzmvP10+zTu3wElcaAY+73ad231yOfAf2pYjm/uO8RiPB9Q1qV54tbsncYj8JYyhStg2gV1PVWMvqf66rvqtqad8oUUfuwgmkTniNNuiH3toNKn8TmAbgCszSpytugPp5yXKlgWmEdfbIzAhl82+orDhn+KHWS9U7M+qnqCBI1BYyKDuw82npwn7dfLru/HSNDp66yn3yLNUrB9vm9lWNMCB75dWTU6cbn7pXF85RbfB9eR4DcUN401diis5ceNxDNHuB4nFAtD4i+FD++GbW0lwBmvmoKVn13cX1MROUZGOMFgPp7PsClPytXcGzF6Uy52JasSi3MembqZCH3PunBkDs9yIGyt3o7LpJnuZjhUn3BPhk7KE9odTsoBXn9xlVPhJIwiWzn6/aT0odtmzqhFK9b04yGBAXLgzc8Aarcr4GJXsG635juViveXO1gKzKcVsPw1KhAoD7qRjAruLlK4aYIRxxS6I6+yh8AP7iY7DhN8y1FECMm2ubgOWxidpjuheAxur2O8j92MVNYduwmI7uotRwWixSOPt/vVKGtbti9qdqYY3xzhv31mBDY/D8dn4RvVM6EYaZEJknQuK5uPbkMr3SaWgtLC55Int+EyCVQ0JD6EWkFYs1O8B9YUM6PC1g046w+qj2lHUkzWGmcE85xaR5rCSj2Sr4kA7Rx4D96JQctw1R4DM9F+Bw4kZvS99U/XbBADtdCu1hxA5HRjr7KLJJO3PkyxD3oVR0AAmbudNsyb/tFIvB6jH3Kk8VYc56vejHRQs4+n+gkJxcj/yJDiqOFV1nKA0NNYEOcAaUQ1OAmYOAVi1NY2Swie3pBjuEaxvVKQrxC6hJJq7HQ00zFzsKGlspxpwX/WnfIKvTfFg9nobydLA4b1jnK70oIwY/SeqXJxt/AtSPM9UKi/KGHvCtcaqueSM1GmJbunOM260qRi6PmQuyrxiMxaLww4fEqItZ3MYc0zE+ZXAr1aJTyWjkL5PcAnxHs6Tq9pJTz5ENr9r6u5OPey8nUOKXc5hVdHSSpsmGXYtVO4ttqM6eWQ9X0Tk+fq47TKy05kVd/cnWDBOTUoQ/6yKg35P8EOdTM77fwsczn6TLKqR1CP/zPmeDIW6Qkaoh3S0pLOpp4FjmWzjhdUvPzh1dhWvLXIUEFo/V1zGTarpPPURPq0Bq+2HiiG5+wC2EuLrPn137TLWud9rIidkH2zV/4CkdwFfoca+PPoIKYVoZ6my++z9QOY8uoP4Uo4MN2ufVsa4T8KDNJWRDtOY0MV1/nx+GFtJX/yOCpnsPj1djqOQ54qz0H1idvQiZbXRoD8X+bxmS98XLUg23CDKhJ8kOOuBIiPrwI1u94iWPaDgeZYOBO36sDi23Tio6MwE2iIdD1M2erTrC6cchTxSu1ZmaQ8KtvE8Lu31IWdGncUKTvQIvBc1hiJthCu2p0GM7FpxoLY4PTuELuWjOEIVW+nFg4nkOmNMls3Eg4WV4aWsoM+9LNbeBjXbr+hFuBdEflHU7DQJWw22lj7Ne1PJxBrcQFxIMcs1NwzI/khTUL5/XiUVX1wIGzi8rKRSGBgu3/QwTggun7gzUgwr+X9tInoK5VVZs6Ae8XYm401xPhP+8tonhft/FWwdLpFlhCe1UqugOVQNAw1xTT0UbvXqUBN20QDNh2f9f96Zyunu473HnikdQrcD8PJw+2oOToKHp1pfIP6fNCZW4G3iH0d8kxPsEDE0jW2BwmiWC0my2ujrX4DVb3dRA+sRc11gj7y+ryqtnztmlBcJ4ucdbb5O0XHVjf0llyOT+ADTjCA9AK/Pdp6PHUcwHCSNmYH4ChCfOsoBVeUNEaWQLwSj5z1tzXdqysvl+0+QDwGGGZhP6qoo5TbFavQnIB2rsmPD0GsEbc15D08oIlKXsZ9QYgEV7Wo3eXpY262276XPrys+DktwECph+G2KUcrqmOjmEWNZZws/HVjNDeMHWNkYqEWfnmZtgw1IpgFqhY7pKnT86RFUO4qNKqbvYCkzW6acJh6bOW3WKZvOmyKjPzIhVnWxniqFZgzVPkvA/KMbL+epitKwxRD/eShl1m+XsyrSXTA3KK45gFXPytL+W2yuF3NXhl/kMqgXkiB/FWNjBRoRrMxvqDjNgv7l9Q7D171mH9KbyhC/Yjf/If7VaGZulALVBNoZYAyxrjqVR+hpNvvjmzhT0xfL/u/ZDRv9TcIPakB7aju5IMjCgeoedQnbIVFzQP0KQ+5qWa+gWtranIVhaIFY5TJN7Zoj+nU7QY63HDo4adbNDW4AZRxcV4e1ai9j+Hf6f5VShHvLjHPYnlV2M3i7SOhZKIi1SHpb/yzWlJeyY8NyRnm1Sea66YBS2+eBGkreDhG3QoAl9OstxRy1HR4OtIWhSLkXQUMNKlN24UO56e9nvBzpzAZOG6j9g7izZBm2eN/XHV1V0gk3e1RnQxZkXi+H2vajIa/r3M2CwUD0F2k6RapLaUXPbu257iI7bGZ8elPGqzzN+y67oamRXLkDoertCDqIlFxve7SHnD9Z5MwRZSrG6GM+B6sEFD+ciOJ4x/fFxWBehGVXWZxW00sG9hmIPHZ8S2JA1LuFSac5LC+JPTIiGyPnq6DAb2dUXbDA/G+XHEfX/KPPuZf93Fg/3qh3ShnSP5ay2KzjTIlqGdNk14f1yiClaZ/0nzC1iS/rIqtVNe/wJ552+a/mJX7jypcaA/qB7gc0621W7rtqL4b9wkwY3KF3sNLgMWcHexpPVikB4uclaseLYM5f7UgUydY+fb338qT/Goyk8a273TmU8qrdn0HCiV3OU5vch3nrtI5vjcrfknpmTSW5n2hRxuTn1ryVtpKRM031P40Xet+DJuIfJkYrPKeIIy/l36nNBchx/Za/C8TRCrjYivahjAgR1Ht4uCurXCQkHg9sHokEA8EBlYFTTQh4TmrNvwdPiqiHX+njplRnGAgcP5KEeTzc7DrtFf0QMvYDrpwJ+/zYLNScj1OJBWF3pz5Fu1e3cOUOQioXTghT6ieaIrUm4RkKbq9eLnAlSwi+81OCuSqITfDf+YZauD0/OES9TqFbmYb55iWCEWOnRKkwzBpbaEUNNtxe7bcfNLU9qqWuDS2pT2SC04lqukTlHVW91L0GgMZnytORmGy3oTyHDL4ZKlb5qWZnYgJfID6tKP+iDhu52p0kuThT3lyvvwSD3UwvQdMA1xjaMnyi/u2T4XHj1XGLhatR5gmXY90mFhCj0qvX9TkEFb3oAYe+LQNXiHcnHW0yMso8GyP9mJvHPmTSXs1ZXeO1h/mpcWc7NuMSgqbIE0s/q58gfxfOz3wRb7WtciGUCh7tCM1YgxOnv/Xe1+dsZ7a+96bSctWJ9uwsLUSJ9ZLd/1UrtXEDganJaq1BBRnDNUUyq/+2acvZGjc6wu+kf6lgsmcFVSpRI7/NZbyKrHSeI30rBnR0KDqauQNHGggM6n4c6D9nbyOUOEr8W7WZvPbabLx7wCRnMJTXyhlnmhXVmfMDu5F8G0MJYVFMyQKqFUL2gjPtqMQyjVi8ReTfTPEpkgmedgkm6PFGQbKkAnY1L9MWrQpgk5XJLrTi+sOTy1f1J1C9CydqxayccwlfILyqTAGp8hwJwoCRcGmwUChAUqgEzymbvxsUvludnEL33QEP5bLJbBsdxeILFf4iHj4uHvDsh5xbqKDah5fyGwq6j59KP4kBFrHUwUWmFKwU+rk6U388WIE3LV+XRgf9LZGVn9/Gg48tj9xYwfxSG9hI8/HvZL351SKdZUuWEApKLvJFs4OVy8XYrM9Db4UlM63S6cuLikZ2B/TO24lppD7RD63NZlhdr8Yd5DVe7fITfad8ol5saFl3ZkO9uoBGq7DUeMXp4RuznUJErzG8gd2sGNkOFOa/mCoar1cxjLckmqxXlBMaAtAKE8nvfGFp45Us3g4faj+jBhlI97kmKm8L4tXQ3x3+15/9mWnrAPkHsN0hjmwNhQq0FP8SarxfzIjl/Fow8vuvBu/0skd3KpDIxdAjflRpOF/RJucDRPfKY5gH9rnJmFgZU5pJtc4KE3k2dhoWJ2hSpil8dS5gYi4l68NIHmO3J3D4CbtTv0V1mQ/n1NsiBHoO1iZZVhC7zzqi0HMvJJ8v12vFzsSz09HafwZJX3o3V43LO422KLlqGX4I1dHpqC2w+Ek2GQZ2JNsNZh9V6TOvSJaKii/OtFNGpJO7yQdseEhoV4SIBl0HK44Fjyo8PbC2/oeeeEnXwCpQbkeFdpMDy9Ej0iyti/fO7kQnjmrZ9nuUFM/2+AcmgGNHK3bw7DGmjcmMvB0UXVPHwm1CFdZlknCSrBTohXVGWCpkmeaAfVCiDGs74FHIVA23CUOjmVTSj7jmILTzW9JTf1HaGbxcL9qQyP4e2WJ+naJUY+ReWIZKODOIo3oK8vqTpCn4qIVOum/87e3135tcoV/1vBYLSs3Tx094aVhCfArDs4OZeuB/KJBsySOa8lcFmojJL8fleQDtpIeeppSeyq5HLrxJXoTbtK84i/KjncW5iJJO+b993kakid5kkFigvCU1hKuCDZVwi41DVwtQBXVfHPNZ+ZZ5UWTutN24/VDhMjzg0/uQWIPvZhmpO4viwDQ0tAdac0AToVZSeubF6r0d69OKlI5/vWM6+H/i8P251fwSpgVQKR4u/1z386GVGbMdTHA+tW+5fF6/pqXM1ueKYvAn8FzGSxNxSMZ7veVU+gwR6LakLaGI/9ktr9dvp9EINMbrYWfoH2Y6eXee7/MEXZYWqGU6/XWQxCNPi1ABNMInku4feeCmiqG8JzxqHkPWMNkLV+8+8sXcFI8V25DdH++uBlQjKEr3h/kif0VpWWJ0gZeQOCCN9Rz4u+RDvOAzWRqbOf9tsiKpkRJk8UaYmgBWAKDa3F6c07JRlim7+OohsVvl/agkqJX/ylvSmvV93o5Z16nUaSz14FUjiaznn3lHviHW06W/V4HkFUD3XhBGHBokObY/+xqlTn50A5XwPPd1QFziR2VDkHDCRYKbE1uVoipkp22gHM/nf8hUbupoSG1cmd4Krn1cMrBn+rhYFTr6bVD7fMq8rWCxnzcucTtmEXQQtCyL+onSx2tMmpYakELeW2y+6Mzgv0qluXGVlsK1cLCYCg+7T0kcs9GqL/HhlOfxiPoDqD7mfofOmfXUSUj9+a75Gb7UJ8iq3I/Ye3X7Wvv8Ua6kVC7hXaL+/6uaWfyW3IwRr4WGiGAhdgPekY7fJwEcPwzya/SAgFQKDDdRKy51YwQcsmIxaRv/NacS4ocboB+Ho/JEBemS2p7ppchrmmouwIyWdUlaWDqwkBjVEpUb6KUdD1A1xgweeECugvYbS7lx8qsgEJR+URuyYodb/XPyZJaYYwPzCSoHokd+gyhCpu5teOGfY4diWZzymGgs0L1eMQA/damHhZzHo64L/VtnnhL7FxcnWCwoPHsbmYz87AeKEFyqseRAeBDs89ZcmZjYBaMlmgbrDeh/uzAC0XUjSYd0kWjEzkFimpF3iawPs5vVRm96Lv/P/rdaWxJBu0aIvV4FeOAm2fa1eDg7SZdURGP7a5e4OaiIMjxe2CEnQaKBJUlmQwVE/npFQioNuMWeUw2wvzX/Nhi4b7vQaSZ9UnKZr2e1yB/dT0QgF6bsVHfS8yFHdzNARIEFbRa7aRpEzvSZJj1cklwGu4RHVEdeT6IGVcDp3n0wC6pUmh2fP8/a0/l7RpByQGZtxZQ4IdBoySX5YqUgkulj+zgCOIWruZkAFfx+rGDpxcdz4wjckRN5kDabMIXR8o9S1nnmRDik4Un2qTDOsvJDmPVJd9TogJW7GCpKnIUVKi6nHQimTKvnokZthgvurCioHElMIdQNewRox+V2HU0oshv5h10zmemlIUb1W0UMfo03leaeNzFz7tHNZtjU4BZBfERgLvbuTFflefbfnfvCLy150fl0pRfKLz+rgGR0tbWcOEZxFsxKSztAdXcjwaf9QVW09GyiyIMvhQlSo2eps9qdnlLJyD4zJPWGGY1wAg6HsyjYkpMyIOXXoBMDwH5OywczXKURV9/esxaIVb5Jp1Owv1tZi46u5eIYbOJzVr0veVbhX2/Y5pY0pvJSUCbhZZf9+qxfcgj9Z7xkgwEIbcXKYEwmCP2S2iUAnPJPBoTTf/4Flj+4zsPf5AD/9XAW8ImpBeJ+Z8rsrvf6tPWkqWPtz2Lyp5Gftufm4MSLFWtMi6nph3kPb171rcIlA7/+9R0AuuqKEyMviCDXDBh0Qt0ynR330KKQe7pELn4E+l8r8NlP2iIEJKYG3gRtZ98X92SYKatwfgs669gHhK7zopDGPbe9Q=="}, "wraps": [{"h": "8f53e2cbcc1f2b99d1a1d77738aded237790a9c29363ed541c69d33a06d5487a", "iv": "ck50vftIjI0nzXE1", "ct": "tj//WwFFJgTGgTRiNElXcgPEGEae9CjkSATIGZ5L4wAhB5e974J+GZAVUnMINF4H"}, {"h": "1472176cf0c5ddeaf1a5df30f6a1f075d48f82191878c2242ded07d296ba4274", "iv": "JP9RPlgO8eomMPll", "ct": "pqCYqdEIA8tNVl04hOqw5YT6jF3GBUKQo/cDMJ2VN6GoLZgoZyACg2oZBC6Yn0X1"}, {"h": "3c2b05bc8ae4896d025ab2b1bb6003e096909ae478a33c94e62990c2b683bab1", "iv": "0rQ6OXbv6TUm4u0s", "ct": "ewq6Y0pM3Bu9DAVH9Plbk6vflohkekJ356/IN6eB9J5sWHPP4Akj47EHl34a5rfu"}, {"h": "ff64f204565e6c07a7817bec33caa5fca86a299c8f830dfc6c35aeb7cc50a978", "iv": "8MsrK7iN3rUv0x5s", "ct": "O9Pan+lw4c2sV/mXOA9kUR9HorHxCbN6/LgC0aCabIWkaVAZSKMSm77/0Sh5UEYE"}, {"h": "cfef5e1a5dcb339bb38ffe6acaf1b795fe7b70a1f5ea6807dabbe06c05ae4c12", "iv": "uLUmXrzystEWnamG", "ct": "2vIrePLRyHFk75kHYfMpDi1ShXRxSM706KtgE7fFlA6RsYcvKmGmT4suh+brUHDe"}, {"h": "1851f6edfaaebb4cd616b9cde99b48ae28d8d5d084d9d30e612a14bc73db3ca6", "iv": "qUfGVvowR6y5XCuS", "ct": "/NLgZtuFmrON1OzykuSZOYb7OvOACewCNI++5y6GqkZHC+Og6gBGkWK08H4j/Kn3"}]};
+// Потребности на снабжение объекта — закрытый раздел того же устройства: в нём
+// суммы. См. tools/report-form/needs_section.py.
+const NEEDS_SECTION = {"purpose": "needs:TEPLKM", "salt": "2b0ba7d73c6d|needs:TEPLKM", "data": {"v": 1, "alg": "A256GCM", "iv": "/f5zj5OiXwys980c", "ct": "HrS8PEz8HBrmnDvcXqftxJjCqxOxy93PGGQQClSkmvkwxrMhdCyJ9908fN8="}, "wraps": [{"h": "8f53e2cbcc1f2b99d1a1d77738aded237790a9c29363ed541c69d33a06d5487a", "iv": "bcGKafa1uYxltzOF", "ct": "QYOWkZccMkuMldlMXYr9c3ZiNtw+JuzyuVIyb29TN4mjI1S0Sb0jGpa1glxPHg2b"}, {"h": "1472176cf0c5ddeaf1a5df30f6a1f075d48f82191878c2242ded07d296ba4274", "iv": "lz9AUi0Y1hs3Vn+H", "ct": "h6LGm/uajVhSyym67ZgXI0SZmgtGGxNK8hnlkVMJICS0wnZdKh6Uba+Rzug9dxeK"}, {"h": "3c2b05bc8ae4896d025ab2b1bb6003e096909ae478a33c94e62990c2b683bab1", "iv": "ITQrXup5qmlb4Is/", "ct": "9RPM6H15ShbW9F2MPlqkC3sQ+N2xsV6B0lzNnw1Q9yalbjMgb4+RWso9xKyEFqhA"}, {"h": "ff64f204565e6c07a7817bec33caa5fca86a299c8f830dfc6c35aeb7cc50a978", "iv": "AUYPeSP2cOjxilLD", "ct": "Dg6BC5udJ1ttUBN8N4K8f/cX6WkLWgwhYsxDZgPK1WEtSfFKaorRFN8XluwdNYC2"}, {"h": "cfef5e1a5dcb339bb38ffe6acaf1b795fe7b70a1f5ea6807dabbe06c05ae4c12", "iv": "H8DMFqVmSI90ydMT", "ct": "YAxhjDVKtWQ2dKwnxyD1gfhQRBG9t8VK3tAzwC6CHQWERFGftqDNzc0r0ib2KOTR"}, {"h": "1851f6edfaaebb4cd616b9cde99b48ae28d8d5d084d9d30e612a14bc73db3ca6", "iv": "w62GOz/K5wShJ4y7", "ct": "x/qPIFIyzGn9MUAxBYAP+99I+ZXOVbdcIFDDPJVsqh7Z2cvkkSEVjZWiN2hW7Vr5"}]};
 // Запись реестра, по чьей ссылке открыта страница. До проверки — null, и
 // тогда ниже ничего не запускается.
 let WHO = null;
@@ -1792,17 +1838,24 @@ function addNeedRow(data) {
   const tbody = document.getElementById('needsTbody');
   const tr = document.createElement('tr');
   tr.id = 'need-' + n;
+  // Ключ строки для реестра потребностей: по нему повторная отправка отчёта
+  // не заводит ту же заявку второй раз (tools/weekly/needs.py).
+  tr.dataset.cid = (data && data.client_id) || ndNewClientId();
   const kindOpts = ['люди','техника','материалы'].map(k =>
     `<option value="${k}"${data?.kind===k?' selected':''}>${k}</option>`).join('');
+  const expOpts = [[ND_DIRECT, 'Прямые расходы на объект'], [ND_SITE, 'Общие расходы площадки']]
+    .map(([v, t]) => `<option value="${ndEsc(v)}"${(data?.expense_type || ND_DIRECT) === v ? ' selected' : ''}>${t}</option>`)
+    .join('');
   tr.innerHTML = `
     <td><select id="nkind-${n}">${kindOpts}</select></td>
-    <td><input type="text" id="ndesc-${n}" value="${data?.description||''}"
+    <td><input type="text" id="ndesc-${n}" value="${ndEsc(data?.description||'')}"
       placeholder="Что нужно"></td>
-    <td><input type="number" id="nqty-${n}" value="${data?.qty||''}"
+    <td><input type="number" id="nqty-${n}" value="${ndEsc(data?.qty||'')}"
       min="0" placeholder="Кол-во"></td>
-    <td><input type="number" id="namt-${n}" value="${data?.amount_rub||''}"
+    <td><input type="number" id="namt-${n}" value="${ndEsc(data?.amount_rub||'')}"
       min="0" placeholder="Сумма руб."></td>
-    <td><input type="date" id="nweek-${n}" value="${data?.week||''}"></td>
+    <td><input type="date" id="nweek-${n}" value="${ndEsc(data?.week||'')}"></td>
+    <td><select id="nexp-${n}">${expOpts}</select></td>
     <td><button type="button" class="danger row-del"
       data-act="del-need" data-need="${n}"
       style="min-height:28px;padding:2px 8px;font-size:12px">✕</button></td>
@@ -1833,7 +1886,9 @@ function renderNeeds(list) {
   const tbody = document.getElementById('needsTbody');
   tbody.innerHTML = '';
   needsCount = 0;
-  (list || []).filter(n => !needIsEmpty(n)).forEach(n => addNeedRow(n));
+  (list || []).filter(n => !needIsEmpty(n))
+    .filter(n => !(n.client_id && ND_REG_CIDS.has(n.client_id)))   // уже в реестре
+    .forEach(n => addNeedRow(n));
   if (!needsCount) addNeedRow();        // ровно одна пустая строка при загрузке
 }
 
@@ -2349,6 +2404,8 @@ function collectDraft() {
       qty: document.getElementById('nqty-'+i)?.value||'',
       amount_rub: document.getElementById('namt-'+i)?.value||'',
       week: document.getElementById('nweek-'+i)?.value||'',
+      expense_type: document.getElementById('nexp-'+i)?.value||ND_DIRECT,
+      client_id: row.dataset.cid || '',
     };
     // Пустая строка в черновик не идёт: иначе при каждой загрузке к ней
     // добавлялась бы ещё одна (A5, 19.09.2026).
@@ -2583,6 +2640,8 @@ function buildPayload() {
     qty: n.qty ? Number(n.qty) : null,
     amount_rub: n.amount_rub ? Number(n.amount_rub) : null,
     week: n.week,
+    expense_type: n.expense_type || ND_DIRECT,
+    client_id: n.client_id || null,
   }));
 
   const risks = draft.risks.split('\n').map(s=>s.trim()).filter(Boolean);
@@ -2903,6 +2962,218 @@ async function jnSetup(section, who) {
   });
 }
 // <<< journal-core
+
+// >>> needs-core — статусы потребностей и отправка отметок.
+const ND_REQUESTED = 'Запрошено';
+const ND_APPROVED = 'Согласовано сметным отделом';
+const ND_TRANSFERRED = 'Передано в отдел снабжения';
+const ND_DELIVERED = 'Доставлено на объект';
+const ND_DIRECT = 'Прямые расходы на объект';
+const ND_SITE = 'Общие расходы площадки';
+
+function ndEsc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function ndRuDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return m ? m[3] + '.' + m[2] + '.' + m[1] : '';
+}
+
+function ndMoney(v) {
+  if (v === null || v === undefined || v === '') return '';
+  const n = Number(v);
+  if (!isFinite(n)) return String(v);
+  return n.toLocaleString('ru-RU', {maximumFractionDigits: 2});
+}
+
+function ndStatusClass(status) {
+  return {'Запрошено': 'nd-st-req', 'Согласовано сметным отделом': 'nd-st-ok',
+          'Передано в отдел снабжения': 'nd-st-tr',
+          'Доставлено на объект': 'nd-st-dl'}[status] || '';
+}
+
+// Ключ строки, которую браузер заводит сам, — чтобы повторная отправка того же
+// отчёта не завела её в реестре второй раз.
+function ndNewClientId() {
+  const rnd = (typeof crypto !== 'undefined' && crypto.getRandomValues)
+    ? Array.from(crypto.getRandomValues(new Uint8Array(6)))
+        .map(b => b.toString(16).padStart(2, '0')).join('')
+    : Math.random().toString(16).slice(2, 14);
+  return 'n' + Date.now().toString(36) + rnd;
+}
+
+// ── Местные отметки ─────────────────────────────────────────────────────────
+// Отправленная отметка видна сразу, а не после перевыкладки сайта. Хранится
+// need_id → {status, at}; отметка старее сборки страницы (`built_at`) уже
+// учтена в самой странице и выбрасывается.
+function ndLocalKey(scope) { return 'pnstroy-needs-local-' + scope; }
+
+function ndLocalLoad(scope, builtAt) {
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(ndLocalKey(scope)) || '{}') || {}; }
+  catch (e) { m = {}; }
+  const built = Date.parse(builtAt || '') || 0;
+  const out = {};
+  Object.keys(m).forEach(id => {
+    const rec = m[id];
+    if (rec && (Date.parse(rec.at) || 0) > built) out[id] = rec;
+  });
+  return out;
+}
+
+function ndLocalSave(scope, map) {
+  try { localStorage.setItem(ndLocalKey(scope), JSON.stringify(map || {})); }
+  catch (e) { /* приватный режим Safari — отметка просто не переживёт перезагрузку */ }
+}
+
+function ndApplyLocal(rows, local) {
+  return (rows || []).map(r => {
+    const rec = local[r.need_id];
+    return rec ? Object.assign({}, r, {status: rec.status, local: true}) : r;
+  });
+}
+
+// ── Отправка ────────────────────────────────────────────────────────────────
+// Тот же конверт, что у отчёта: ключ отправителя внутри шифртекста, снаружи —
+// только вид и время. Права проверяет мини (tools/weekly/needs.py).
+// → null, если ушло; иначе текст причины.
+async function ndSendOps(pathCode, ops, who) {
+  const token = ghAssembleToken(GH_TOKEN_PARTS);
+  if (!GH_OWNER || !GH_REPO || !token || !PUB_KEY_B64) {
+    return 'страница собрана без настроек отправки.';
+  }
+  if (!ghCryptoAvailable()) return 'браузер не умеет шифровать.';
+  const payload = {kind: 'needs_ops', reporter_key: (who && who.key) || '',
+                   author: (who && who.name) || '', ops: ops};
+  let envelope;
+  try {
+    envelope = await ghEncryptEnvelope(PUB_KEY_B64, KEY_ID, payload,
+      {kind: 'needs_ops', ts: new Date().toISOString()});
+  } catch (e) {
+    return 'не удалось зашифровать отметку' + (e && e.message ? ' (' + e.message + ')' : '') + '.';
+  }
+  const cfg = {owner: GH_OWNER, repo: GH_REPO, branch: GH_BRANCH, token: token,
+               objectCode: pathCode, pathPrefix: 'needs',
+               message: 'needs ' + pathCode};
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const stamp = ghStamp(new Date()) + (attempt ? '-' + (attempt + 1) : '');
+    const req = ghBuildRequest(Object.assign({slug: stamp}, cfg), envelope, stamp);
+    let resp;
+    try { resp = await fetch(req.url, req.init); }
+    catch (e) { return 'нет соединения с GitHub.'; }
+    if (resp.status === 201 || resp.status === 200) return null;
+    if (resp.status === 422 && attempt < 2) continue;
+    return 'GitHub ответил ошибкой ' + resp.status + '.';
+  }
+  return 'не удалось подобрать свободное имя файла.';
+}
+// <<< needs-core
+
+// >>> needs-form-core — заведённые строки потребностей в форме начальника участка.
+let ND_ROWS = [];
+let ND_BUILT = '';
+let ND_SHOW_DELIVERED = false;
+// client_id строк, уже лежащих в реестре: такие из черновика убираются, чтобы
+// одна заявка не висела в форме дважды — в списке и в таблице новых строк.
+let ND_REG_CIDS = new Set();
+
+function ndFormRows() {
+  return ndApplyLocal(ND_ROWS, ndLocalLoad(OBJECT_CODE, ND_BUILT));
+}
+
+function ndFormRender() {
+  const rows = ndFormRows();
+  const delivered = rows.filter(r => r.status === ND_DELIVERED);
+  const open = rows.filter(r => r.status !== ND_DELIVERED);
+  const shown = ND_SHOW_DELIVERED ? rows : open;
+  const box = document.getElementById('ndReg');
+  if (!box) return;
+  box.hidden = !rows.length;
+  document.getElementById('ndRegCount').textContent = rows.length
+    ? 'Заведено строк: ' + rows.length + (delivered.length ? ', из них доставлено: ' + delivered.length : '')
+    : '';
+  const t = document.getElementById('ndShowDelivered');
+  t.hidden = !delivered.length;
+  t.textContent = ND_SHOW_DELIVERED ? 'Скрыть доставленные'
+                                    : 'Показать доставленные (' + delivered.length + ')';
+  document.getElementById('ndRegTable').hidden = !shown.length;
+  document.getElementById('ndRegBody').innerHTML = shown.map(r =>
+    '<tr data-need="' + ndEsc(r.need_id) + '">' +
+    '<td><span class="nd-st ' + ndStatusClass(r.status) + '">' + ndEsc(r.status) + '</span>' +
+    (r.local ? '<span class="nd-local">отмечено, сайт обновится через 5–10 мин</span>' : '') +
+    '</td><td>' + ndEsc(r.kind || '') + '</td><td>' + ndEsc(r.description || '') + '</td>' +
+    '<td>' + ndEsc(r.qty === null || r.qty === undefined ? '' : r.qty) + '</td>' +
+    '<td>' + ndEsc(ndMoney(r.amount_rub)) + '</td><td>' + ndEsc(ndRuDate(r.need_by)) + '</td>' +
+    '<td>' + ndEsc(r.expense_type === ND_SITE ? 'Общие площадки' : 'Прямые') + '</td>' +
+    '<td>' + (r.status === ND_DELIVERED ? '' :
+      '<button type="button" class="nd-deliver" data-nd-deliver="' + ndEsc(r.need_id) +
+      '">Доставлено</button>') + '</td></tr>').join('');
+}
+
+function ndMsg(text, kind) {
+  const el = document.getElementById('ndMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'nd-msg' + (kind ? ' ' + kind : '');
+}
+
+async function ndDeliver(needId, btn) {
+  const row = ND_ROWS.filter(r => r.need_id === needId)[0];
+  if (!row) return;
+  if (!window.confirm('Отметить «Доставлено на объект»: ' + (row.description || needId) + '?')) return;
+  btn.disabled = true;
+  btn.textContent = 'отправляется…';
+  ndMsg('');
+  const at = new Date().toISOString();
+  const err = await ndSendOps(OBJECT_CODE,
+    [{op: 'status', need_id: needId, status: ND_DELIVERED, at: at}], WHO);
+  if (err) {
+    ndMsg('Отметка не ушла: ' + err + ' Попробуйте ещё раз.', 'bad');
+    ndFormRender();
+    return;
+  }
+  const local = ndLocalLoad(OBJECT_CODE, ND_BUILT);
+  local[needId] = {status: ND_DELIVERED, at: at};
+  ndLocalSave(OBJECT_CODE, local);
+  ndMsg('Отмечено «Доставлено». Сметный отдел увидит это после обновления сайта (5–10 минут).', 'ok');
+  ndFormRender();
+}
+
+// Строки черновика, которые уже приняты в реестр, — убрать из таблицы новых.
+function ndDropRegisteredFromDraft() {
+  if (!ND_REG_CIDS.size) return;
+  let removed = 0;
+  document.querySelectorAll('#needsTbody tr[data-cid]').forEach(tr => {
+    if (ND_REG_CIDS.has(tr.dataset.cid)) { tr.remove(); removed++; }
+  });
+  if (removed) {
+    if (!document.querySelector('#needsTbody tr')) addNeedRow();
+    draftSave();
+  }
+}
+
+async function ndFormSetup(section, who) {
+  if (!section) return;
+  const data = await secOpen(section, who && who.key);
+  if (!data) return;
+  ND_ROWS = data.rows || [];
+  ND_BUILT = data.built_at || '';
+  ND_REG_CIDS = new Set(ND_ROWS.map(r => r.client_id).filter(Boolean));
+  document.getElementById('ndShowDelivered').addEventListener('click', guard(() => {
+    ND_SHOW_DELIVERED = !ND_SHOW_DELIVERED;
+    ndFormRender();
+  }));
+  document.getElementById('ndRegBody').addEventListener('click', guard(e => {
+    const btn = e.target.closest('[data-nd-deliver]');
+    if (btn) ndDeliver(btn.dataset.ndDeliver, btn);
+  }));
+  ndFormRender();
+  ndDropRegisteredFromDraft();
+}
+// <<< needs-form-core
 
 // >>> help-core — модальное окно «Инструкция».
 // helpInit(who) вызывается из bootstrap() после успешной проверки ключа.
@@ -3628,6 +3899,12 @@ async function bootstrap() {
 
   wire();
   syncToolbarHeight();
+  // Сбой в блоке потребностей не должен закрывать форму отчёта целиком:
+  // bootstrap().catch ниже показывает «Нет доступа».
+  if (NEEDS_SECTION) {
+    try { await ndFormSetup(NEEDS_SECTION, WHO); }
+    catch (e) { if (window.console) console.warn('потребности: ' + e); }
+  }
   if (JOURNAL_SECTION) await jnSetup(JOURNAL_SECTION, WHO);
   helpInit(WHO);
 }

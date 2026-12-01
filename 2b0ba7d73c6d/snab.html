@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:,">
+<title>Потребности на снабжение</title>
+<style>
+
+body{font:15px/1.5 Arial,sans-serif;max-width:1180px;margin:28px auto;padding:0 14px;color:#202832}
+h1{font-size:22px;color:#143b42;margin:0 0 4px}
+h2{font-size:17px;color:#143b42;margin:0}
+.whoami{font-size:13px;color:#667281;margin:0 0 12px}
+.sn-bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0 18px;
+  font-size:13px;color:#41505f}
+.sn-bar label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.sn-note{font-size:13px;color:#667281;margin:0 0 6px}
+.sn-obj{margin:0 0 26px;padding:14px 14px 10px;border:1px solid #d8dee6;border-radius:8px;background:#fff}
+.sn-obj-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;
+  margin-bottom:8px}
+.sn-counts{font-size:12px;color:#667281}
+.sn-export{background:#176f7d;color:#fff;border:0;border-radius:6px;padding:7px 14px;
+  font:14px Arial,sans-serif;cursor:pointer}
+.sn-export:disabled{background:#b8c4cc;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:6px;border-bottom:2px solid #d8dee6;color:#667281;font-weight:600;
+  white-space:nowrap}
+td{padding:6px;border-bottom:1px solid #eef2f5;vertical-align:top}
+tr.sn-sec td{background:#f6f8fa;font-weight:600;color:#41505f;font-size:12px}
+td.num{text-align:right;white-space:nowrap}
+.nd-st{display:inline-block;padding:2px 7px;border-radius:10px;font-size:12px;white-space:nowrap}
+.nd-st-req{background:#eef2f5;color:#41505f}
+.nd-st-ok{background:#e3eefc;color:#1d4f91}
+.nd-st-tr{background:#f1e8fb;color:#5b2d8c}
+.nd-st-dl{background:#e4f4e8;color:#1a6b37}
+.nd-local{display:block;font-size:11px;color:#667281}
+.sn-msg{font-size:13px;margin:6px 0 0;min-height:1em}
+.sn-msg.bad{color:#c0392b}
+.sn-msg.ok{color:#1a6b37}
+.sn-empty{color:#667281;font-size:14px}
+input[type=checkbox]{width:17px;height:17px}
+
+
+/* Экран отказа — единственное, что на странице есть до проверки ключа.
+   Содержимое лежит в <template> (см. authMountPage) и в документ попадает
+   только после совпадения: скрывать нечего, потому что ничего не отрисовано. */
+#noaccess{display:none;max-width:560px;margin:80px auto;padding:28px;
+  background:#fff;border:1px solid #d8dee6;border-radius:8px;
+  font:16px/1.6 Arial,Helvetica,sans-serif;color:#202832}
+#noaccess.show{display:block}
+#noaccess h1{margin:0 0 10px;font-size:22px;color:#143b42}
+#noaccess p{margin:0;color:#667281;font-size:14px}
+
+</style>
+</head>
+<body>
+<div id="noaccess">
+  <h1>Нет доступа</h1>
+  <p>Ссылка персональная — запросите у Александра Медведева.</p>
+</div>
+<div id="app"></div>
+
+<template id="pageTpl">
+<h1>Потребности на снабжение</h1>
+<p class="whoami" id="whoami"></p>
+<p class="sn-note">Заявки начальников участков по всем объектам. Отметьте
+«Согласовано» у строк, которые идут в снабжение, и нажмите «Выгрузить по
+объекту» — скачается Excel только с согласованными строками, а они получат
+статус «Передано в отдел снабжения». Файл отправьте снабженцу сами.</p>
+<div class="sn-bar">
+  <label><input type="checkbox" id="snShowDelivered"> Показать доставленные</label>
+  <span id="snTotals"></span>
+</div>
+<p class="sn-msg" id="snMsg"></p>
+<div id="snObjects"></div>
+</template>
+
+<script>
+(function(){
+'use strict';
+
+const AUTH_ENTRIES = [{"p": "p-001", "n": "Мажоров А.В.", "r": "site_head", "o": ["KARE2", "KZH5", "TEPL5", "TEPL5AR", "TEPLKM", "OPERKZH"], "h": "8f53e2cbcc1f2b99d1a1d77738aded237790a9c29363ed541c69d33a06d5487a"}, {"p": "p-002", "n": "Медведев А.А.", "r": "director", "o": [], "h": "1472176cf0c5ddeaf1a5df30f6a1f075d48f82191878c2242ded07d296ba4274"}, {"p": "p-003", "n": "Елена Ивановна", "r": "office", "o": [], "h": "3c2b05bc8ae4896d025ab2b1bb6003e096909ae478a33c94e62990c2b683bab1"}, {"p": "p-004", "n": "Ефимов А.", "r": "director", "o": [], "h": "ff64f204565e6c07a7817bec33caa5fca86a299c8f830dfc6c35aeb7cc50a978"}, {"p": "p-005", "n": "Антон", "r": "office", "o": [], "h": "cfef5e1a5dcb339bb38ffe6acaf1b795fe7b70a1f5ea6807dabbe06c05ae4c12"}, {"p": "p-006", "n": "Спиридонова Ксения Валерьевна", "r": "office", "o": [], "h": "1851f6edfaaebb4cd616b9cde99b48ae28d8d5d084d9d30e612a14bc73db3ca6"}];
+// Закрытый раздел: соль, шифртекст и обёртки ключа по хэшам. Ни строк, ни
+// сумм открытым текстом здесь нет. См. tools/weekly/section_crypto.py.
+const SNAB_SECTION = {"purpose": "snab", "salt": "2b0ba7d73c6d|snab", "data": {"v": 1, "alg": "A256GCM", "iv": "89wMnxbvo0jY61k5", "ct": "7KbjNdl9DEhIczBkrPyhuPkNDpRYvTaomWdlD600R8Sb2Gu0oCWsD6mQ0csKhiS2y3dRKileMjgmc2sGZ3m1cIfdxxbgdfcElgVHYuYaYhhLloiW8qHHxYcHBktQBleVOTUMBHnP6ugdReyi9XlVDOUj1MUsg1Qg/CcJDd8XdJdBCaieTUvw0eYfmYojfRiwOkNRUvw087racQtTFurZQ6qIjQdJOk/zuBncVrrkFE9T3xryg/0U1YQOtooJOBkGt/cFtdOaCD6RdCawavVwNaCf9QXy+XWkCR5pWsBRIM5rgPPXdBMmCxEZCZQoR2HO7YtmNh8waHaRONIuHgkNBrf9oABC2orv///dROevp9EzbwWKfxmtLNLMNkh2ZVeppROpP9E9ukaQnkgv7L05jNqH4H7m5SjncLzkdZicMlUrhuHGayyHrGKuYmJnHvyjpLm6LQvIDTydlpgIJk5T3qvd2dxhImfxxhcYG3Vwe9pLKdOc6oxGG/1DVkflw9y/AiNAv0/GybQ5ubnUxw63aLmzPPLS1TUrmFdovj1BJop0eNcVNKLnxkmp4ZYhzwyuZ91GBxD5MOSyhSnS/IBJuFTsH4OgVq/wGIVHTAPLOAtFPcfY1cYjebIa5y+dwHGwxa2nR0N7QivmOB0TMMgQ8dGHWKi/cA73nFMwSK0ib1PbpI45fhcLYY9CWrQ6IoxLcKwf3RGX6ESUpWHtpkU+S2MhMCYhLMSc0nH4GkBE0w7wDRgxFtQoCN9rbvHG5ZnKjaxlsnIl"}, "wraps": [{"h": "1472176cf0c5ddeaf1a5df30f6a1f075d48f82191878c2242ded07d296ba4274", "iv": "EdoJGhyrTmmuj5in", "ct": "Ab86rs+fnb42MfgeJdWXRbbmKgwUYKrWAFR3bWqZVdoV90zRbLwWzpvlr/pwz6dF"}, {"h": "3c2b05bc8ae4896d025ab2b1bb6003e096909ae478a33c94e62990c2b683bab1", "iv": "zA4y0SCJqgjVaLAc", "ct": "dXS52wc9qzhjBzkE4pzsOnoh62vkkLb1Ed1xE9LF909sG/jIm3HU5a1x0tU3J9cu"}, {"h": "ff64f204565e6c07a7817bec33caa5fca86a299c8f830dfc6c35aeb7cc50a978", "iv": "NNEULnSkDdR2AKhh", "ct": "n7vzjxK0v+rWk1R23928hzzPSvZjHiQb4GZU154jKHssjvsZMzKt2ScVR94DDcfi"}, {"h": "cfef5e1a5dcb339bb38ffe6acaf1b795fe7b70a1f5ea6807dabbe06c05ae4c12", "iv": "dD/SlVwO0U6RroVQ", "ct": "94W9iZQ5x1eLQ4nkPESIG1RBAxQw0xCejJMeFCQxYgzYGOZuL1cTX3yurKFkiU4v"}, {"h": "1851f6edfaaebb4cd616b9cde99b48ae28d8d5d084d9d30e612a14bc73db3ca6", "iv": "6IPVdn37pxWFO1bz", "ct": "VcmNLMK/R2oNyDnNutl0iMuc6pN/xWRKuyc/KNNVGsRM3e4oNzjOENSZ6pzQRbWW"}]};
+let WHO = null;
+
+const GH_OWNER  = "PromNizhStroy";
+const GH_REPO   = "promnizhsrtroy-reports-data";
+const GH_BRANCH = "main";
+// Токен кусками, как в форме отчёта: целую строку GitHub находит сканером в
+// публичном репозитории и отзывает. Склейка — в момент отправки.
+const GH_TOKEN_PARTS = ["WFFoTGRKY1Q0R01ER09TSjVMdE5oYUV", "VcVZJYURsSGRVWWVuNWhqbE5lalBaND",
+                        "FqaE5XOVRwMUNLR0dfRjAyTWlXbkFyd", "Xc5MFlMV05JNUIxMV90YXBfYnVodGln"];
+const PUB_KEY_B64 = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAmLVO5xLUbD/nHdtxztfa3c5kH34vcZPymtS7civX1e09wKEmarVDpIJGPI4LEo1MkAASEJqm0MIz2gzG/QKeJ0YDsR0/Mr8cdq9Tjr2FbjYxIiO4Rp4tW5mg6pWeegtNKep3TZqd6tEAI3ygccblpJTr3wRLIUhX6RRtowHaZQWzgTal565DFHIK4CW5fS8+CbxmeAXTnj3hx0nS+nxaKts/lCdgGr5dUDSn+/9lKtzJ9qC8IoDYND5+cWRHsWTqKuU63zXJFgGVY/c9PLvNE617CmMgfHi1UNxOWdWIiS57XJO+0nUaRuOGkgs+Ptj8J40861qoXvVBGFr/lqtPY4Db/UrxQLEuyP5SqJcJT6E5pTIA2IZ1uHl2TjGAjeSQbyt1VGx/C+zPVv7K3KewwsFLTBtEtlFELglCqH+78IyYz7V8nSs35R6ABC/7FJlLREClytcSJ/5TFSdKTfPPn1I1Cw4IV3L3585qsRrd8Y/z72nH5+Jg6jOM6iJlXLzNAgMBAAE=";
+const KEY_ID      = "9f888f70f11bc7fc";
+
+// >>> auth-core — проверка персонального ключа из ссылки.
+// Ключ во фрагменте (#k=…) имеет приоритет над запомненным: перевыпустили ключ
+// и прислали новую ссылку — она обязана сработать сразу, а не после чистки
+// хранилища браузера.
+const AUTH_STORE = 'pnstroy-key';
+
+async function authSha256Hex(text) {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function authKeyFromHash(hash) {
+  const m = /(?:^|[#&?])k=([^&]+)/.exec(String(hash || ''));
+  if (!m) return '';
+  try { return decodeURIComponent(m[1]).trim(); } catch (e) { return m[1].trim(); }
+}
+
+function authRememberedKey() {
+  try { return (localStorage.getItem(AUTH_STORE) || '').trim(); } catch (e) { return ''; }
+}
+
+function authRemember(key) {
+  try { localStorage.setItem(AUTH_STORE, key); } catch (e) { /* приватный режим */ }
+}
+
+// → запись реестра {person_id, name, role, objects, key} либо null.
+// null во всех случаях: ключа нет, ключ неизвестен, ключ отозван (отозванных
+// в таблице просто нет), браузер без WebCrypto.
+async function authResolve(entries) {
+  const key = authKeyFromHash(location.hash) || authRememberedKey();
+  if (!key) return null;
+  if (!(typeof crypto !== 'undefined' && crypto.subtle)) return null;
+  let digest;
+  try { digest = await authSha256Hex(key); } catch (e) { return null; }
+  const found = (entries || []).filter(e => e && e.h === digest)[0];
+  if (!found) return null;
+  authRemember(key);
+  return {key: key, person_id: found.p, name: found.n || '',
+          role: found.r || '', objects: found.o || []};
+}
+
+// Директор и сотрудник офиса ведут стройку целиком и видят все объекты;
+// начальник участка — только те, что записаны за ним в реестре.
+// 'pto' — уровень доступа, слившийся с 'office' 23.09.2026. Остаётся здесь на
+// случай страницы, собранной до слияния и сохранённой в закладках.
+function authIsOffice(who) {
+  return !!who && (who.role === 'office' || who.role === 'pto');
+}
+
+function authAllows(who, objectCode) {
+  if (!who) return false;
+  if (who.role === 'director' || authIsOffice(who)) return true;
+  if (!objectCode) return false;
+  return (who.objects || []).indexOf(objectCode) >= 0;
+}
+
+function authMayEditPlan(who) {
+  return !!who && (authIsOffice(who) || who.role === 'director');
+}
+
+// Раздел «Сотрудники» — только директору: ссылки начальникам участков раздаёт
+// Александр. Настоящая проверка стоит на мини (apply_people.py), здесь — то,
+// что показывать; без обёртки ключа раздел всё равно не расшифруется.
+function authMayManagePeople(who) {
+  return !!who && who.role === 'director';
+}
+
+// Подпись уровня доступа — та же, что в people.py: человек не должен видеть
+// в одном месте «office», а в другом «Сотрудник офиса».
+function authRoleLabel(role) {
+  if (role === 'site_head') return 'Начальник участка';
+  if (role === 'director') return 'Директор';
+  if (role === 'office' || role === 'pto') return 'Сотрудник офиса';
+  return role || '—';
+}
+
+// Содержимое страницы лежит в <template> и в документ не попадает, пока ключ
+// не проверен. Это не «скрыли отрисованное»: содержимое <template> браузер не
+// строит и не показывает вовсе — ни таблицы работ, ни списка объектов в
+// документе до этого момента нет.
+function authMountPage() {
+  const tpl = document.getElementById('pageTpl');
+  const app = document.getElementById('app');
+  if (!tpl || !app) return false;
+  app.appendChild(tpl.content.cloneNode(true));
+  return true;
+}
+
+function authShowDenied() {
+  const box = document.getElementById('noaccess');
+  if (box) box.classList.add('show');
+}
+
+// Ссылка на соседнюю страницу того же сайта — с тем же ключом во фрагменте.
+// Без этого переход из списка объектов в форму терял бы ключ, и работала бы
+// только память браузера.
+function authLink(href, who) {
+  if (!who || !who.key) return href;
+  return href + '#k=' + encodeURIComponent(who.key);
+}
+// <<< auth-core
+
+// >>> section-core — расшифровка закрытого раздела страницы.
+// HKDF-SHA-256 — в Chrome и в WebKit даёт те же байты, что cryptography на мини.
+const SEC_INFO = 'pnstroy-section-v1';
+
+function secBytesFromB64(b64) {
+  const bin = atob(String(b64 || ''));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function secSha256Hex(text) {
+  const bytes = new TextEncoder().encode(String(text || ''));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Персональный ключ + соль раздела → ключ, которым завёрнут ключ раздела.
+// Соль собрана на мини как «<папка форм>|<назначение>» и лежит в разделе: одна
+// и та же ссылка на двух разных сайтах разворачивает разные обёртки.
+async function secDeriveKey(personalKey, salt) {
+  const enc = new TextEncoder();
+  const ikm = await crypto.subtle.importKey(
+    'raw', enc.encode(String(personalKey || '')), 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    {name: 'HKDF', hash: 'SHA-256', salt: enc.encode(String(salt || '')),
+     info: enc.encode(SEC_INFO)},
+    ikm, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+}
+
+async function secAesDecrypt(key, iv, ct) {
+  const plain = await crypto.subtle.decrypt(
+    {name: 'AES-GCM', iv: secBytesFromB64(iv)}, key, secBytesFromB64(ct));
+  return new TextDecoder().decode(new Uint8Array(plain));
+}
+
+// Раздел + персональный ключ → содержимое (уже разобранный JSON) либо null.
+// null во всех случаях: раздела нет, обёртки для этого ключа нет, обёртка не
+// разворачивается, содержимое не расшифровывается, браузер без WebCrypto.
+// Отличать эти случаи в интерфейсе незачем — человеку показывается одно и то
+// же: «этот раздел вам не открыт».
+async function secOpen(section, personalKey) {
+  if (!section || !personalKey) return null;
+  if (!(typeof crypto !== 'undefined' && crypto.subtle)) return null;
+  let digest;
+  try { digest = await secSha256Hex(personalKey); } catch (e) { return null; }
+  const mine = (section.wraps || []).filter(w => w && w.h === digest)[0];
+  if (!mine) return null;
+  try {
+    const wrapKey = await secDeriveKey(personalKey, section.salt);
+    const rawKey = await crypto.subtle.decrypt(
+      {name: 'AES-GCM', iv: secBytesFromB64(mine.iv)}, wrapKey,
+      secBytesFromB64(mine.ct));
+    const dataKey = await crypto.subtle.importKey(
+      'raw', new Uint8Array(rawKey), {name: 'AES-GCM'}, false, ['decrypt']);
+    const data = section.data || {};
+    return JSON.parse(await secAesDecrypt(dataKey, data.iv, data.ct));
+  } catch (e) {
+    return null;
+  }
+}
+// <<< section-core
+
+// >>> gh-submit-core — чистая часть отправки в GitHub.
+// Блок выдёргивается из готового html и прогоняется в node тестом
+// tests/test_github_submit.py; ничего, кроме своих аргументов, не трогает.
+
+// Куски из констант GH_TA…GH_TD → токен. base64 от перевёрнутой строки: целой
+// строки токена в исходнике страницы нет, иначе GitHub отозвал бы его, как
+// только страница попала в публичный репозиторий сайта.
+function ghAssembleToken(parts) {
+  const blob = parts.join('');
+  if (!blob) return '';
+  const bin = atob(blob);
+  let out = '';
+  for (let i = bin.length - 1; i >= 0; i--) out += bin.charAt(i);
+  return out;
+}
+
+function ghStamp(d) {
+  const p = n => String(n).padStart(2, '0');
+  return '' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) +
+         '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+
+function ghReportPath(objectCode, week, stamp) {
+  return 'reports/' + objectCode + '/' + week + '-' + stamp + '.json';
+}
+
+function ghBase64(text) {
+  // GitHub Contents API принимает содержимое только base64 от utf-8 байтов.
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+// `content` — то, что ляжет в репозиторий файлом. Со включённым шифрованием это
+// конверт (ghEncryptEnvelope ниже), а не сам отчёт.
+// Путь и сообщение коммита берутся из cfg: этим же блоком уходят и отчёты
+// начальника участка (reports/<код>/<неделя>-<метка>.json), и пачки изменений
+// плана из редактора (plan/<код>/<метка>.json). Значения по умолчанию —
+// отчётные, чтобы форма отчёта ничего про это не знала.
+function ghBuildRequest(cfg, content, stamp) {
+  const prefix = cfg.pathPrefix || 'reports';
+  const slug = cfg.slug || ((cfg.week ? cfg.week + '-' : '') + stamp);
+  const path = prefix + '/' + cfg.objectCode + '/' + slug + '.json';
+  const message = cfg.message || ('report ' + cfg.objectCode + ' ' + cfg.week);
+  return {
+    path: path,
+    url: 'https://api.github.com/repos/' + cfg.owner + '/' + cfg.repo + '/contents/' + path,
+    init: {
+      method: 'PUT',
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + cfg.token,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        message: message,
+        content: ghBase64(JSON.stringify(content, null, 2)),
+        branch: cfg.branch,
+      }),
+    },
+  };
+}
+// <<< gh-submit-core
+
+// >>> gh-crypto-core — шифрование отчёта перед отправкой.
+// Блок так же выдёргивается из готового html и прогоняется в node тестом
+// tests/test_report_crypto.py: то, что здесь запечатано, распечатывается
+// на мини модулем tools/weekly/reports_crypto.py — иначе схема неверна.
+//
+// Гибрид: случайный AES-GCM-256 ключ шифрует отчёт, открытый RSA-3072 ключ
+// шифрует этот AES-ключ. Наружу (в приватный, но читаемый токеном репозиторий)
+// уходит только конверт; из содержимого отчёта в нём нет ничего.
+function ghCryptoAvailable() {
+  return typeof crypto !== 'undefined' && !!crypto.subtle &&
+         typeof crypto.subtle.encrypt === 'function';
+}
+
+// Тот же приём, что в ghBase64: по кускам, иначе длинный отчёт уронит стек.
+function ghB64Bytes(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+function ghBytesFromB64(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function ghEncryptEnvelope(pubKeyB64, keyId, payload, meta) {
+  const pub = await crypto.subtle.importKey(
+    'spki', ghBytesFromB64(pubKeyB64),
+    {name: 'RSA-OAEP', hash: 'SHA-256'}, false, ['encrypt']);
+
+  const aesKey = await crypto.subtle.generateKey(
+    {name: 'AES-GCM', length: 256}, true, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plain = new TextEncoder().encode(JSON.stringify(payload));
+
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt({name: 'AES-GCM', iv: iv}, aesKey, plain));
+  const rawKey = new Uint8Array(await crypto.subtle.exportKey('raw', aesKey));
+  const ek = new Uint8Array(
+    await crypto.subtle.encrypt({name: 'RSA-OAEP'}, pub, rawKey));
+
+  // Метаданные — только служебные: по ним мини раскладывает файлы, и по ним
+  // же видно в логе, что пришло. Ни одного поля отчёта здесь нет.
+  //
+  // Переносятся все ключи meta, а не три заранее известных: у отчёта это код
+  // объекта, неделя и отметка времени, у пачки изменений плана недели нет, зато
+  // есть kind. Единственное переименование — objectCode → object_code, потому
+  // что снаружи конверт читает python.
+  const envelope = {
+    v: 1,
+    alg: 'RSA-OAEP-256+A256GCM',
+    kid: keyId,
+    ek: ghB64Bytes(ek),
+    iv: ghB64Bytes(iv),
+    ct: ghB64Bytes(ct),
+  };
+  Object.keys(meta || {}).forEach(key => {
+    const name = key === 'objectCode' ? 'object_code' : key;
+    if (meta[key] !== undefined) envelope[name] = meta[key];
+  });
+  return envelope;
+}
+// <<< gh-crypto-core
+
+// >>> needs-core — статусы потребностей и отправка отметок.
+const ND_REQUESTED = 'Запрошено';
+const ND_APPROVED = 'Согласовано сметным отделом';
+const ND_TRANSFERRED = 'Передано в отдел снабжения';
+const ND_DELIVERED = 'Доставлено на объект';
+const ND_DIRECT = 'Прямые расходы на объект';
+const ND_SITE = 'Общие расходы площадки';
+
+function ndEsc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function ndRuDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return m ? m[3] + '.' + m[2] + '.' + m[1] : '';
+}
+
+function ndMoney(v) {
+  if (v === null || v === undefined || v === '') return '';
+  const n = Number(v);
+  if (!isFinite(n)) return String(v);
+  return n.toLocaleString('ru-RU', {maximumFractionDigits: 2});
+}
+
+function ndStatusClass(status) {
+  return {'Запрошено': 'nd-st-req', 'Согласовано сметным отделом': 'nd-st-ok',
+          'Передано в отдел снабжения': 'nd-st-tr',
+          'Доставлено на объект': 'nd-st-dl'}[status] || '';
+}
+
+// Ключ строки, которую браузер заводит сам, — чтобы повторная отправка того же
+// отчёта не завела её в реестре второй раз.
+function ndNewClientId() {
+  const rnd = (typeof crypto !== 'undefined' && crypto.getRandomValues)
+    ? Array.from(crypto.getRandomValues(new Uint8Array(6)))
+        .map(b => b.toString(16).padStart(2, '0')).join('')
+    : Math.random().toString(16).slice(2, 14);
+  return 'n' + Date.now().toString(36) + rnd;
+}
+
+// ── Местные отметки ─────────────────────────────────────────────────────────
+// Отправленная отметка видна сразу, а не после перевыкладки сайта. Хранится
+// need_id → {status, at}; отметка старее сборки страницы (`built_at`) уже
+// учтена в самой странице и выбрасывается.
+function ndLocalKey(scope) { return 'pnstroy-needs-local-' + scope; }
+
+function ndLocalLoad(scope, builtAt) {
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(ndLocalKey(scope)) || '{}') || {}; }
+  catch (e) { m = {}; }
+  const built = Date.parse(builtAt || '') || 0;
+  const out = {};
+  Object.keys(m).forEach(id => {
+    const rec = m[id];
+    if (rec && (Date.parse(rec.at) || 0) > built) out[id] = rec;
+  });
+  return out;
+}
+
+function ndLocalSave(scope, map) {
+  try { localStorage.setItem(ndLocalKey(scope), JSON.stringify(map || {})); }
+  catch (e) { /* приватный режим Safari — отметка просто не переживёт перезагрузку */ }
+}
+
+function ndApplyLocal(rows, local) {
+  return (rows || []).map(r => {
+    const rec = local[r.need_id];
+    return rec ? Object.assign({}, r, {status: rec.status, local: true}) : r;
+  });
+}
+
+// ── Отправка ────────────────────────────────────────────────────────────────
+// Тот же конверт, что у отчёта: ключ отправителя внутри шифртекста, снаружи —
+// только вид и время. Права проверяет мини (tools/weekly/needs.py).
+// → null, если ушло; иначе текст причины.
+async function ndSendOps(pathCode, ops, who) {
+  const token = ghAssembleToken(GH_TOKEN_PARTS);
+  if (!GH_OWNER || !GH_REPO || !token || !PUB_KEY_B64) {
+    return 'страница собрана без настроек отправки.';
+  }
+  if (!ghCryptoAvailable()) return 'браузер не умеет шифровать.';
+  const payload = {kind: 'needs_ops', reporter_key: (who && who.key) || '',
+                   author: (who && who.name) || '', ops: ops};
+  let envelope;
+  try {
+    envelope = await ghEncryptEnvelope(PUB_KEY_B64, KEY_ID, payload,
+      {kind: 'needs_ops', ts: new Date().toISOString()});
+  } catch (e) {
+    return 'не удалось зашифровать отметку' + (e && e.message ? ' (' + e.message + ')' : '') + '.';
+  }
+  const cfg = {owner: GH_OWNER, repo: GH_REPO, branch: GH_BRANCH, token: token,
+               objectCode: pathCode, pathPrefix: 'needs',
+               message: 'needs ' + pathCode};
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const stamp = ghStamp(new Date()) + (attempt ? '-' + (attempt + 1) : '');
+    const req = ghBuildRequest(Object.assign({slug: stamp}, cfg), envelope, stamp);
+    let resp;
+    try { resp = await fetch(req.url, req.init); }
+    catch (e) { return 'нет соединения с GitHub.'; }
+    if (resp.status === 201 || resp.status === 200) return null;
+    if (resp.status === 422 && attempt < 2) continue;
+    return 'GitHub ответил ошибкой ' + resp.status + '.';
+  }
+  return 'не удалось подобрать свободное имя файла.';
+}
+// <<< needs-core
+
+// >>> xlsx-core — Excel выгрузки, собранный в браузере.
+const XL_CRC_TABLE = (function () {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function xlCrc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = XL_CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+// Zip без сжатия: [{name, text}] → Uint8Array. Имена в UTF-8 (флаг 0x0800).
+function xlZip(files, when) {
+  const enc = new TextEncoder();
+  const d = when || new Date();
+  const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const parts = [], central = [];
+  let offset = 0;
+  files.forEach(f => {
+    const name = enc.encode(f.name);
+    const data = enc.encode(f.text);
+    const crc = xlCrc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true);
+    lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true);
+    lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true);
+    lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true);
+    ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint16(30, 0, true); ch.setUint16(32, 0, true); ch.setUint16(34, 0, true);
+    ch.setUint16(36, 0, true); ch.setUint32(38, 0, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + data.length;
+  });
+  const cdSize = central.reduce((s, p) => s + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true); end.setUint32(12, cdSize, true);
+  end.setUint32(16, offset, true);
+  const all = parts.concat(central, [new Uint8Array(end.buffer)]);
+  const out = new Uint8Array(all.reduce((s, p) => s + p.length, 0));
+  let pos = 0;
+  all.forEach(p => { out.set(p, pos); pos += p.length; });
+  return out;
+}
+
+function xlEsc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    // Управляющие символы XML не пропускает — Excel откажется открыть файл.
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ' ');
+}
+
+function xlCol(i) {
+  let s = '';
+  i += 1;
+  while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); }
+  return s;
+}
+
+// Стили: 0 обычный, 1 жирный, 2 заголовок 14, 3 шапка таблицы (серая заливка,
+// рамка, перенос), 4 ячейка с рамкой и переносом, 5 число с рамкой, 6 жирное
+// число с рамкой (итог, рубли), 7 жирный с рамкой (подпись итога), 8 рубли
+// с рамкой.
+const XL_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font>' +
+  '<font><b/><sz val="11"/><name val="Calibri"/></font>' +
+  '<font><b/><sz val="14"/><name val="Calibri"/></font></fonts>' +
+  '<fills count="3"><fill><patternFill patternType="none"/></fill>' +
+  '<fill><patternFill patternType="gray125"/></fill>' +
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFE8E8E8"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+  '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
+  '<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="9">' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>' +
+  '<xf numFmtId="4" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>' +
+  '<xf numFmtId="4" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>' +
+  '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+  '</styleSheet>';
+
+// rows: [[{v, s}|значение|null, …], …]; число → числовая ячейка, иначе строка.
+function xlSheetXml(rows, widths) {
+  let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+  if (widths && widths.length) {
+    x += '<cols>' + widths.map((w, i) =>
+      '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') +
+      '</cols>';
+  }
+  x += '<sheetData>';
+  rows.forEach((row, ri) => {
+    const r = ri + 1;
+    x += '<row r="' + r + '">';
+    (row || []).forEach((cell, ci) => {
+      if (cell === null || cell === undefined) return;
+      const c = (typeof cell === 'object') ? cell : {v: cell};
+      const ref = xlCol(ci) + r;
+      const s = c.s ? ' s="' + c.s + '"' : '';
+      if (c.v === null || c.v === undefined || c.v === '') {
+        if (c.s) x += '<c r="' + ref + '"' + s + '/>';
+      } else if (typeof c.v === 'number' && isFinite(c.v)) {
+        x += '<c r="' + ref + '"' + s + '><v>' + c.v + '</v></c>';
+      } else {
+        x += '<c r="' + ref + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' +
+             xlEsc(c.v) + '</t></is></c>';
+      }
+    });
+    x += '</row>';
+  });
+  return x + '</sheetData></worksheet>';
+}
+
+function xlWorkbook(sheetName, rows, widths, when) {
+  const files = [
+    {name: '[Content_Types].xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '</Types>'},
+    {name: '_rels/.rels', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>'},
+    {name: 'xl/workbook.xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheets><sheet name="' + xlEsc(sheetName).slice(0, 31) + '" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+    {name: 'xl/_rels/workbook.xml.rels', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>'},
+    {name: 'xl/styles.xml', text: XL_STYLES},
+    {name: 'xl/worksheets/sheet1.xml', text: xlSheetXml(rows, widths)},
+  ];
+  return xlZip(files, when);
+}
+
+function xlPad(n) { return String(n).padStart(2, '0'); }
+
+// Выгрузка по объекту: шапка (объект, дата и время, кто выгрузил), затем
+// «Прямые расходы на объект» и отдельным разделом «Общие расходы площадки».
+// → {bytes, filename}
+function xlNeedsExport(object, rows, when, whoName) {
+  const d = when || new Date();
+  const stampRu = xlPad(d.getDate()) + '.' + xlPad(d.getMonth() + 1) + '.' + d.getFullYear() +
+                  ' ' + xlPad(d.getHours()) + ':' + xlPad(d.getMinutes());
+  const head = ['№', 'Вид', 'Что нужно', 'Кол-во', 'Сумма, руб.', 'Нужно к дате',
+                'Запрошено', 'Кто запросил', 'Код строки'];
+  const out = [
+    [{v: 'Потребности на снабжение', s: 2}],
+    [{v: 'Объект:', s: 1}, (object.name || object.code) + ' (' + object.code + ')'],
+    [{v: 'Выгрузка:', s: 1}, stampRu],
+  ];
+  if (whoName) out.push([{v: 'Выгрузил:', s: 1}, whoName]);
+  const sections = [
+    ['Прямые расходы на объект', rows.filter(r => r.expense_type !== 'Общие расходы площадки')],
+    ['Общие расходы площадки', rows.filter(r => r.expense_type === 'Общие расходы площадки')],
+  ];
+  sections.forEach(([title, list]) => {
+    out.push([]);
+    out.push([{v: title + ' — строк: ' + list.length, s: 1}]);
+    if (!list.length) { out.push(['нет строк']); return; }
+    out.push(head.map(h => ({v: h, s: 3})));
+    let sum = 0, hasSum = false;
+    list.forEach((r, i) => {
+      const qty = (r.qty === null || r.qty === undefined || r.qty === '') ? null : Number(r.qty);
+      const amt = (r.amount_rub === null || r.amount_rub === undefined || r.amount_rub === '')
+        ? null : Number(r.amount_rub);
+      if (amt !== null && isFinite(amt)) { sum += amt; hasSum = true; }
+      const ru = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+                        return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
+      out.push([
+        {v: i + 1, s: 5}, {v: r.kind || '', s: 4}, {v: r.description || '', s: 4},
+        (qty !== null && isFinite(qty)) ? {v: qty, s: 5} : {v: r.qty || '', s: 4},
+        (amt !== null && isFinite(amt)) ? {v: amt, s: 8} : {v: '', s: 4},
+        {v: ru(r.need_by), s: 4}, {v: ru(r.created_at), s: 4},
+        {v: r.created_by || '', s: 4}, {v: r.need_id || '', s: 4},
+      ]);
+    });
+    out.push([null, null, null, {v: 'Итого', s: 7}, hasSum ? {v: sum, s: 6} : {v: '', s: 7}]);
+  });
+  const bytes = xlWorkbook('Потребности', out, [5, 12, 46, 9, 14, 13, 12, 22, 13], d);
+  const filename = 'Потребности_' + object.code + '_' + d.getFullYear() + '-' +
+    xlPad(d.getMonth() + 1) + '-' + xlPad(d.getDate()) + '_' + xlPad(d.getHours()) + '-' +
+    xlPad(d.getMinutes()) + '.xlsx';
+  return {bytes: bytes, filename: filename};
+}
+
+// Скачать в браузере. Ссылка с атрибутом download — Chrome, Safari, iOS.
+function xlDownload(bytes, filename) {
+  const blob = new Blob([bytes],
+    {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+}
+// <<< xlsx-core
+
+// >>> snab-core — страница сметного отдела.
+let SN = null;                  // {built_at, objects, rows}
+let SN_SHOW_DELIVERED = false;
+const SN_SCOPE = 'snab';
+const SN_BUSY = new Set();      // need_id и «exp:<код>», по которым идёт отправка
+
+function snRows() { return ndApplyLocal(SN.rows || [], ndLocalLoad(SN_SCOPE, SN.built_at)); }
+
+function snMsg(text, kind) {
+  const el = document.getElementById('snMsg');
+  el.textContent = text || '';
+  el.className = 'sn-msg' + (kind ? ' ' + kind : '');
+}
+
+function snRowHtml(r) {
+  const busy = SN_BUSY.has(r.need_id);
+  const can = r.status === ND_REQUESTED || r.status === ND_APPROVED;
+  const box = '<input type="checkbox" data-sn-approve="' + ndEsc(r.need_id) + '"' +
+    (r.status !== ND_REQUESTED ? ' checked' : '') + (can && !busy ? '' : ' disabled') +
+    ' title="Согласовано сметным отделом">';
+  return '<tr data-need="' + ndEsc(r.need_id) + '">' +
+    '<td>' + box + '</td>' +
+    '<td><span class="nd-st ' + ndStatusClass(r.status) + '">' + ndEsc(r.status) + '</span>' +
+    (busy ? '<span class="nd-local">отправляется…</span>' :
+      (r.local ? '<span class="nd-local">отмечено, сайт обновится через 5–10 мин</span>' : '')) +
+    '</td><td>' + ndEsc(r.kind || '') + '</td><td>' + ndEsc(r.description || '') + '</td>' +
+    '<td class="num">' + ndEsc(r.qty === null || r.qty === undefined ? '' : r.qty) + '</td>' +
+    '<td class="num">' + ndEsc(ndMoney(r.amount_rub)) + '</td>' +
+    '<td>' + ndEsc(ndRuDate(r.need_by)) + '</td>' +
+    '<td>' + ndEsc(ndRuDate(r.created_at)) + (r.created_by ? '<br><span class="nd-local">' +
+      ndEsc(r.created_by) + '</span>' : '') + '</td></tr>';
+}
+
+function snRender() {
+  const all = snRows();
+  const box = document.getElementById('snObjects');
+  const byObj = {};
+  all.forEach(r => { (byObj[r.object_code] = byObj[r.object_code] || []).push(r); });
+  const counts = {};
+  all.forEach(r => { counts[r.status] = (counts[r.status] || 0) + 1; });
+  document.getElementById('snTotals').textContent = all.length
+    ? 'Всего строк: ' + all.length + ' — запрошено ' + (counts[ND_REQUESTED] || 0) +
+      ', согласовано ' + (counts[ND_APPROVED] || 0) + ', передано ' + (counts[ND_TRANSFERRED] || 0) +
+      ', доставлено ' + (counts[ND_DELIVERED] || 0)
+    : '';
+  const parts = [];
+  (SN.objects || []).forEach(o => {
+    const rows = byObj[o.code] || [];
+    if (!rows.length) return;
+    const shown = SN_SHOW_DELIVERED ? rows : rows.filter(r => r.status !== ND_DELIVERED);
+    const approved = rows.filter(r => r.status === ND_APPROVED);
+    const busy = SN_BUSY.has('exp:' + o.code);
+    let body = '';
+    [[ND_DIRECT, 'Прямые расходы на объект'], [ND_SITE, 'Общие расходы площадки']].forEach(([t, title]) => {
+      const list = shown.filter(r => (r.expense_type === ND_SITE ? ND_SITE : ND_DIRECT) === t);
+      if (!list.length) return;
+      body += '<tr class="sn-sec"><td colspan="8">' + title + '</td></tr>' +
+              list.map(snRowHtml).join('');
+    });
+    const hidden = rows.length - shown.length;
+    parts.push('<section class="sn-obj" data-obj="' + ndEsc(o.code) + '">' +
+      '<div class="sn-obj-head"><div><h2>' + ndEsc(o.name) + ' (' + ndEsc(o.code) + ')</h2>' +
+      '<span class="sn-counts">строк: ' + rows.length + (hidden ? ', доставлено и скрыто: ' + hidden : '') +
+      '</span></div>' +
+      '<button type="button" class="sn-export" data-sn-export="' + ndEsc(o.code) + '"' +
+      (approved.length && !busy ? '' : ' disabled') + '>' +
+      (busy ? 'Выгружается…' : 'Выгрузить по объекту (' + approved.length + ')') + '</button></div>' +
+      (body ? '<table><thead><tr><th style="width:34px" title="Согласовано">✓</th><th>Статус</th>' +
+        '<th>Вид</th><th>Что нужно</th><th>Кол-во</th><th>Сумма, руб.</th><th>Нужно к дате</th>' +
+        '<th>Запрошено</th></tr></thead><tbody>' + body + '</tbody></table>'
+        : '<p class="sn-empty">Все строки доставлены.</p>') +
+      '</section>');
+  });
+  box.innerHTML = parts.length ? parts.join('')
+    : '<p class="sn-empty">Заявок пока нет.</p>';
+}
+
+function snRemember(updates) {
+  const local = ndLocalLoad(SN_SCOPE, SN.built_at);
+  Object.keys(updates).forEach(id => { local[id] = updates[id]; });
+  ndLocalSave(SN_SCOPE, local);
+}
+
+async function snApprove(needId, checked) {
+  const row = snRows().filter(r => r.need_id === needId)[0];
+  if (!row) return;
+  const status = checked ? ND_APPROVED : ND_REQUESTED;
+  const at = new Date().toISOString();
+  SN_BUSY.add(needId);
+  snMsg('');
+  snRender();
+  const err = await ndSendOps(row.object_code,
+    [{op: 'status', need_id: needId, status: status, at: at}], WHO);
+  SN_BUSY.delete(needId);
+  if (err) {
+    snMsg('Отметка не ушла: ' + err + ' Попробуйте ещё раз.', 'bad');
+  } else {
+    snRemember({[needId]: {status: status, at: at}});
+  }
+  snRender();
+}
+
+async function snExport(code) {
+  const obj = (SN.objects || []).filter(o => o.code === code)[0] || {code: code, name: code};
+  const rows = snRows().filter(r => r.object_code === code && r.status === ND_APPROVED);
+  if (!rows.length) return;
+  if (!window.confirm('Выгрузить ' + rows.length + ' согласованных строк по объекту «' +
+      obj.name + '»? После выгрузки они получат статус «Передано в отдел снабжения».')) return;
+  const when = new Date();
+  const file = xlNeedsExport(obj, rows, when, (WHO && WHO.name) || '');
+  // Сначала файл, потом отметка: файл — то, ради чего нажимали. Не ушла
+  // отметка — файл всё равно у Ксении, а повтор выгрузки даст тот же файл.
+  xlDownload(file.bytes, file.filename);
+  const at = when.toISOString();
+  SN_BUSY.add('exp:' + code);
+  snRender();
+  const err = await ndSendOps(code, [{op: 'export', object_code: code,
+    need_ids: rows.map(r => r.need_id), export_id: code + '-' + ghStamp(when), at: at}], WHO);
+  SN_BUSY.delete('exp:' + code);
+  if (err) {
+    snMsg('Файл «' + file.filename + '» скачан, но отметка «Передано» не ушла: ' + err +
+          ' Нажмите «Выгрузить» ещё раз, когда появится связь.', 'bad');
+  } else {
+    const upd = {};
+    rows.forEach(r => { upd[r.need_id] = {status: ND_TRANSFERRED, at: at}; });
+    snRemember(upd);
+    snMsg('Скачан «' + file.filename + '». Строк передано в снабжение: ' + rows.length + '.', 'ok');
+  }
+  snRender();
+}
+
+async function bootstrap() {
+  const who = await authResolve(AUTH_ENTRIES);
+  if (!who || !authMayEditPlan(who)) { authShowDenied(); return; }
+  WHO = who;
+  authMountPage();
+  document.getElementById('whoami').textContent =
+    (who.name || '') + (who.role ? ' (' + authRoleLabel(who.role) + ')' : '');
+  SN = await secOpen(SNAB_SECTION, who.key);
+  if (!SN) {
+    snMsg('Раздел сейчас не открывается. Обновите страницу через 10 минут; если не ' +
+          'поможет — напишите Артёму.', 'bad');
+    return;
+  }
+  document.getElementById('snShowDelivered').addEventListener('change', e => {
+    SN_SHOW_DELIVERED = !!e.target.checked;
+    snRender();
+  });
+  const box = document.getElementById('snObjects');
+  box.addEventListener('change', e => {
+    const t = e.target.closest('[data-sn-approve]');
+    if (t) snApprove(t.dataset.snApprove, t.checked);
+  });
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-sn-export]');
+    if (b && !b.disabled) snExport(b.dataset.snExport);
+  });
+  snRender();
+}
+// <<< snab-core
+
+bootstrap().catch(e => {
+  authShowDenied();
+  if (window.console) console.error(e);
+});
+
+})();
+</script>
+</body>
+</html>

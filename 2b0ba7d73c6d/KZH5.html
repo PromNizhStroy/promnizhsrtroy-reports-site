@@ -347,6 +347,29 @@ tr.row-explained td{border-color:var(--green-border)}
 @media print{#journalBox{display:none !important}}
 
 
+/* Потребности на снабжение: строки, уже заведённые в реестре */
+.nd-reg{margin:6px 0 14px}
+.nd-reg-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:4px 0 8px;
+  font-size:13px;color:var(--muted)}
+.nd-toggle{background:#fff;border:1px solid var(--line);border-radius:5px;padding:4px 10px;
+  font-size:12px;color:#176f7d;cursor:pointer;min-height:0}
+.nd-st{display:inline-block;padding:2px 7px;border-radius:10px;font-size:12px;
+  white-space:nowrap;background:#eef2f5;color:#41505f}
+.nd-st-req{background:#eef2f5;color:#41505f}
+.nd-st-ok{background:#e3eefc;color:#1d4f91}
+.nd-st-tr{background:#f1e8fb;color:#5b2d8c}
+.nd-st-dl{background:#e4f4e8;color:#1a6b37}
+.nd-local{font-size:11px;color:var(--muted);display:block}
+.nd-deliver{background:#fff;border:1px solid #1a6b37;color:#1a6b37;border-radius:5px;
+  padding:3px 8px;font-size:12px;cursor:pointer;min-height:0;white-space:nowrap}
+.nd-deliver:disabled{opacity:.5;cursor:default}
+.nd-msg{font-size:13px;margin:6px 0 0;min-height:1em}
+.nd-msg.bad{color:#c0392b}
+.nd-msg.ok{color:#1a6b37}
+.nd-hint{font-size:12px;color:var(--muted);margin:4px 0 8px}
+@media print{.nd-deliver,.nd-toggle{display:none}}
+
+
 /* ── Кнопка «Инструкция» на формах ─────────────────────────────────────── */
 #btnHelp{min-width:38px;font-weight:700;color:#176f7d;border-color:#176f7d}
 #btnHelp:hover{background:#f0f8fa}
@@ -583,12 +606,32 @@ tr.row-explained td{border-color:var(--green-border)}
   </p>
   <textarea id="f-plan-notes" placeholder="Каждое замечание с новой строки"></textarea>
 
-  <h2>Потребности на следующую неделю (<span id="needs-week-range"></span>)</h2>
+  <h2>Потребности на снабжение</h2>
+  <div class="nd-reg" id="ndReg" hidden>
+    <div class="nd-reg-head">
+      <span id="ndRegCount"></span>
+      <button type="button" class="nd-toggle" id="ndShowDelivered" hidden></button>
+    </div>
+    <table class="needs-table" id="ndRegTable">
+      <thead><tr>
+        <th style="width:150px">Статус</th><th style="width:90px">Вид</th><th>Что нужно</th>
+        <th style="width:70px">Кол-во</th><th style="width:100px">Сумма, руб.</th>
+        <th style="width:95px">Нужно к дате</th><th style="width:120px">Тип расхода</th>
+        <th style="width:100px"></th>
+      </tr></thead>
+      <tbody id="ndRegBody"></tbody>
+    </table>
+    <p class="nd-msg" id="ndMsg"></p>
+  </div>
   <div class="needs-section">
+    <p class="nd-hint">Новые строки уходят вместе с отчётом кнопкой «Отправить» и
+    получают статус «Запрошено». Дальше их согласует сметный отдел и передаёт в
+    снабжение; когда привезли — нажмите «Доставлено» в списке выше.</p>
     <table class="needs-table" id="needsTable">
       <thead><tr>
         <th>Вид</th><th>Описание</th><th style="width:80px">Кол-во</th>
         <th style="width:110px">Сумма, руб.</th><th style="width:110px">Нужно к дате</th>
+        <th style="width:150px">Тип расхода</th>
         <th style="width:36px"></th>
       </tr></thead>
       <tbody id="needsTbody"></tbody>
@@ -1106,6 +1149,9 @@ const AUTH_ENTRIES = [{"p": "p-001", "n": "Мажоров А.В.", "r": "site_he
 // по хэшам персональных ключей. Ни фамилий, ни правок открытым текстом здесь
 // нет. См. tools/weekly/section_crypto.py.
 const JOURNAL_SECTION = {"purpose": "journal:KZH5", "salt": "2b0ba7d73c6d|journal:KZH5", "data": {"v": 1, "alg": "A256GCM", "iv": "FjoiXjKCRtd0BsRV", "ct": "gHppRPjPom+w+0C0HQ6Egn8dWAY+ZYQ0l8i61mG9T3VXV/YztLES/vI+yCZiEVbwRWs7fifaT2ffXlNjVJLgrXZrpxzHL38wuEjI0nSYa1E7URhMubXlqn8dG0SC+Aw9+QWQUYMIn8mDTqrTKDXAy8WHExBzfLFptbTw1tl8/xrz3OLLFwfjh6Ahc9/dPqXqaXHpEwO6Zzpjoi2UPZ7sAuSgr2uQdGkeaWgAe1n8NiYuh0DmH2cok49M3hPz3tBO0FZ31fWUbXCbG5k2AnncjzRd7VsrJuEhyy5k4cu2N7W318C3oSifwdxfBSHyR/gIVmCFgm5j4leiDwQDw2kyvsrL58ZqwPXFjLcQjzEQPP+do4O74ar1UMxXllrXGlpZmSm9+1qKmnCZf0651UD41ZTPJc5vY1gmv31sWU5LUmv29fe1XlT31qe25kpB6nw06HWFSTN1WgR4J02AgKhWfLuMgP5ndTzs/ioJhCl/PaMF8ZmK+c+AaY8sQvVl0rFiYeJBW9b0+jftFp118h1jLu+dl8dOAiX4hs3+GwmQaBSYEh6fKI1nFiNrYE3GoNkH47idYxTzq4XEqXKSU1PTkbB+GFWONdk8u68j2mDIFiaS7Ud0J69PiI6l774IRbaDhodLUFqj77y1tassmm9fp3Nfw8M="}, "wraps": [{"h": "8f53e2cbcc1f2b99d1a1d77738aded237790a9c29363ed541c69d33a06d5487a", "iv": "Yqzx44YRyFhKTBB9", "ct": "fuSf7cgg0OiiSskBz2MPsp12DIx3KVJfbjRieDq08Vej5nGP/fZqQ5dOZMZ3r3m9"}, {"h": "1472176cf0c5ddeaf1a5df30f6a1f075d48f82191878c2242ded07d296ba4274", "iv": "HQS7QwrU15h8eQcV", "ct": "lMd83zcrigWS/dr4aWvfN2+LcF0XouXhXNErsj5wvibt2ypXq+rEGiMr6M5hpRon"}, {"h": "3c2b05bc8ae4896d025ab2b1bb6003e096909ae478a33c94e62990c2b683bab1", "iv": "alHRH1RUgtYVR/Le", "ct": "sMh9kC32sM6vhO/jXhQJ5qJ9Zx3GiFRZNWBrdbb25sygYl4EMYNtpbdwk4KJ4AgW"}, {"h": "ff64f204565e6c07a7817bec33caa5fca86a299c8f830dfc6c35aeb7cc50a978", "iv": "PiYExvn6HdC58L4W", "ct": "KxpH6ZxL2TvgWOgWQecWie9KBlmkATWmzMu4uDeGcfes02zwHdtIjPiGti8CpDIC"}, {"h": "cfef5e1a5dcb339bb38ffe6acaf1b795fe7b70a1f5ea6807dabbe06c05ae4c12", "iv": "tdDcV3dsz/2QD+zP", "ct": "DNxJF9KE3orjXwGRFKSLcSp7CitqojaXe5p75+EtgnLtfGH+IXrKL/O8YF/ktAvk"}, {"h": "1851f6edfaaebb4cd616b9cde99b48ae28d8d5d084d9d30e612a14bc73db3ca6", "iv": "rhlP/DkG2F6XD7I0", "ct": "ayb+OzviJ1EJevKy8hTLbNjfVGsPfUOt14f2AKRjPk63y9JS0idOY8BAUa5WFTka"}]};
+// Потребности на снабжение объекта — закрытый раздел того же устройства: в нём
+// суммы. См. tools/report-form/needs_section.py.
+const NEEDS_SECTION = {"purpose": "needs:KZH5", "salt": "2b0ba7d73c6d|needs:KZH5", "data": {"v": 1, "alg": "A256GCM", "iv": "UVK4fDELh7+tfGSp", "ct": "TFpbK7yswdLvpLiiKhxxwzD9JdqH5MH0FB35ix+3DLGx0K5evkwTMVnjyqs="}, "wraps": [{"h": "8f53e2cbcc1f2b99d1a1d77738aded237790a9c29363ed541c69d33a06d5487a", "iv": "4xoMfYzx26OTyBy2", "ct": "iQ+Leevf5HnSXBUmnzcD/vylAGT1hdmVSNq5/Ui3TPaLqrQy9JJhqOF1j47EW/ti"}, {"h": "1472176cf0c5ddeaf1a5df30f6a1f075d48f82191878c2242ded07d296ba4274", "iv": "DIfHZ6tVCzmCITp9", "ct": "1nEGy0ebkvCmSU7Acn4KEyOg1xGdvXGhxYRKPVCu19ksjhDgk3+adjQ8TioiJtPa"}, {"h": "3c2b05bc8ae4896d025ab2b1bb6003e096909ae478a33c94e62990c2b683bab1", "iv": "1ys8N4OVWXKjuKIt", "ct": "y5jEYllHO8VtwsQHoHwtx+0H69RbaPTqojO8gDLFK45yrbgUBbqmvwZHnhcjUG4+"}, {"h": "ff64f204565e6c07a7817bec33caa5fca86a299c8f830dfc6c35aeb7cc50a978", "iv": "5hDuW23+WeHBvuKl", "ct": "plCjl4Atoft8flv53kL7AilHT2i17nfHL13tadsaf7DB4QPDnhfnKuz/a4UtgIC/"}, {"h": "cfef5e1a5dcb339bb38ffe6acaf1b795fe7b70a1f5ea6807dabbe06c05ae4c12", "iv": "91TYXXr6o2LBfWzM", "ct": "kz52EoCRHbq2UbrD8b5Nm5m1OcD5kqCZ/z5L9T+HEJ9FQ2jj4q00ONbCmIUgpJky"}, {"h": "1851f6edfaaebb4cd616b9cde99b48ae28d8d5d084d9d30e612a14bc73db3ca6", "iv": "PHZFGMbZXNKyA3N8", "ct": "YTRypWQ7dmVyeGGasjEunrkGKDtyeByUImYhSxo01wuSvuTyDy63ANDOlySiOAmK"}]};
 // Запись реестра, по чьей ссылке открыта страница. До проверки — null, и
 // тогда ниже ничего не запускается.
 let WHO = null;
@@ -1792,17 +1838,24 @@ function addNeedRow(data) {
   const tbody = document.getElementById('needsTbody');
   const tr = document.createElement('tr');
   tr.id = 'need-' + n;
+  // Ключ строки для реестра потребностей: по нему повторная отправка отчёта
+  // не заводит ту же заявку второй раз (tools/weekly/needs.py).
+  tr.dataset.cid = (data && data.client_id) || ndNewClientId();
   const kindOpts = ['люди','техника','материалы'].map(k =>
     `<option value="${k}"${data?.kind===k?' selected':''}>${k}</option>`).join('');
+  const expOpts = [[ND_DIRECT, 'Прямые расходы на объект'], [ND_SITE, 'Общие расходы площадки']]
+    .map(([v, t]) => `<option value="${ndEsc(v)}"${(data?.expense_type || ND_DIRECT) === v ? ' selected' : ''}>${t}</option>`)
+    .join('');
   tr.innerHTML = `
     <td><select id="nkind-${n}">${kindOpts}</select></td>
-    <td><input type="text" id="ndesc-${n}" value="${data?.description||''}"
+    <td><input type="text" id="ndesc-${n}" value="${ndEsc(data?.description||'')}"
       placeholder="Что нужно"></td>
-    <td><input type="number" id="nqty-${n}" value="${data?.qty||''}"
+    <td><input type="number" id="nqty-${n}" value="${ndEsc(data?.qty||'')}"
       min="0" placeholder="Кол-во"></td>
-    <td><input type="number" id="namt-${n}" value="${data?.amount_rub||''}"
+    <td><input type="number" id="namt-${n}" value="${ndEsc(data?.amount_rub||'')}"
       min="0" placeholder="Сумма руб."></td>
-    <td><input type="date" id="nweek-${n}" value="${data?.week||''}"></td>
+    <td><input type="date" id="nweek-${n}" value="${ndEsc(data?.week||'')}"></td>
+    <td><select id="nexp-${n}">${expOpts}</select></td>
     <td><button type="button" class="danger row-del"
       data-act="del-need" data-need="${n}"
       style="min-height:28px;padding:2px 8px;font-size:12px">✕</button></td>
@@ -1833,7 +1886,9 @@ function renderNeeds(list) {
   const tbody = document.getElementById('needsTbody');
   tbody.innerHTML = '';
   needsCount = 0;
-  (list || []).filter(n => !needIsEmpty(n)).forEach(n => addNeedRow(n));
+  (list || []).filter(n => !needIsEmpty(n))
+    .filter(n => !(n.client_id && ND_REG_CIDS.has(n.client_id)))   // уже в реестре
+    .forEach(n => addNeedRow(n));
   if (!needsCount) addNeedRow();        // ровно одна пустая строка при загрузке
 }
 
@@ -2349,6 +2404,8 @@ function collectDraft() {
       qty: document.getElementById('nqty-'+i)?.value||'',
       amount_rub: document.getElementById('namt-'+i)?.value||'',
       week: document.getElementById('nweek-'+i)?.value||'',
+      expense_type: document.getElementById('nexp-'+i)?.value||ND_DIRECT,
+      client_id: row.dataset.cid || '',
     };
     // Пустая строка в черновик не идёт: иначе при каждой загрузке к ней
     // добавлялась бы ещё одна (A5, 19.09.2026).
@@ -2583,6 +2640,8 @@ function buildPayload() {
     qty: n.qty ? Number(n.qty) : null,
     amount_rub: n.amount_rub ? Number(n.amount_rub) : null,
     week: n.week,
+    expense_type: n.expense_type || ND_DIRECT,
+    client_id: n.client_id || null,
   }));
 
   const risks = draft.risks.split('\n').map(s=>s.trim()).filter(Boolean);
@@ -2903,6 +2962,218 @@ async function jnSetup(section, who) {
   });
 }
 // <<< journal-core
+
+// >>> needs-core — статусы потребностей и отправка отметок.
+const ND_REQUESTED = 'Запрошено';
+const ND_APPROVED = 'Согласовано сметным отделом';
+const ND_TRANSFERRED = 'Передано в отдел снабжения';
+const ND_DELIVERED = 'Доставлено на объект';
+const ND_DIRECT = 'Прямые расходы на объект';
+const ND_SITE = 'Общие расходы площадки';
+
+function ndEsc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function ndRuDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return m ? m[3] + '.' + m[2] + '.' + m[1] : '';
+}
+
+function ndMoney(v) {
+  if (v === null || v === undefined || v === '') return '';
+  const n = Number(v);
+  if (!isFinite(n)) return String(v);
+  return n.toLocaleString('ru-RU', {maximumFractionDigits: 2});
+}
+
+function ndStatusClass(status) {
+  return {'Запрошено': 'nd-st-req', 'Согласовано сметным отделом': 'nd-st-ok',
+          'Передано в отдел снабжения': 'nd-st-tr',
+          'Доставлено на объект': 'nd-st-dl'}[status] || '';
+}
+
+// Ключ строки, которую браузер заводит сам, — чтобы повторная отправка того же
+// отчёта не завела её в реестре второй раз.
+function ndNewClientId() {
+  const rnd = (typeof crypto !== 'undefined' && crypto.getRandomValues)
+    ? Array.from(crypto.getRandomValues(new Uint8Array(6)))
+        .map(b => b.toString(16).padStart(2, '0')).join('')
+    : Math.random().toString(16).slice(2, 14);
+  return 'n' + Date.now().toString(36) + rnd;
+}
+
+// ── Местные отметки ─────────────────────────────────────────────────────────
+// Отправленная отметка видна сразу, а не после перевыкладки сайта. Хранится
+// need_id → {status, at}; отметка старее сборки страницы (`built_at`) уже
+// учтена в самой странице и выбрасывается.
+function ndLocalKey(scope) { return 'pnstroy-needs-local-' + scope; }
+
+function ndLocalLoad(scope, builtAt) {
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(ndLocalKey(scope)) || '{}') || {}; }
+  catch (e) { m = {}; }
+  const built = Date.parse(builtAt || '') || 0;
+  const out = {};
+  Object.keys(m).forEach(id => {
+    const rec = m[id];
+    if (rec && (Date.parse(rec.at) || 0) > built) out[id] = rec;
+  });
+  return out;
+}
+
+function ndLocalSave(scope, map) {
+  try { localStorage.setItem(ndLocalKey(scope), JSON.stringify(map || {})); }
+  catch (e) { /* приватный режим Safari — отметка просто не переживёт перезагрузку */ }
+}
+
+function ndApplyLocal(rows, local) {
+  return (rows || []).map(r => {
+    const rec = local[r.need_id];
+    return rec ? Object.assign({}, r, {status: rec.status, local: true}) : r;
+  });
+}
+
+// ── Отправка ────────────────────────────────────────────────────────────────
+// Тот же конверт, что у отчёта: ключ отправителя внутри шифртекста, снаружи —
+// только вид и время. Права проверяет мини (tools/weekly/needs.py).
+// → null, если ушло; иначе текст причины.
+async function ndSendOps(pathCode, ops, who) {
+  const token = ghAssembleToken(GH_TOKEN_PARTS);
+  if (!GH_OWNER || !GH_REPO || !token || !PUB_KEY_B64) {
+    return 'страница собрана без настроек отправки.';
+  }
+  if (!ghCryptoAvailable()) return 'браузер не умеет шифровать.';
+  const payload = {kind: 'needs_ops', reporter_key: (who && who.key) || '',
+                   author: (who && who.name) || '', ops: ops};
+  let envelope;
+  try {
+    envelope = await ghEncryptEnvelope(PUB_KEY_B64, KEY_ID, payload,
+      {kind: 'needs_ops', ts: new Date().toISOString()});
+  } catch (e) {
+    return 'не удалось зашифровать отметку' + (e && e.message ? ' (' + e.message + ')' : '') + '.';
+  }
+  const cfg = {owner: GH_OWNER, repo: GH_REPO, branch: GH_BRANCH, token: token,
+               objectCode: pathCode, pathPrefix: 'needs',
+               message: 'needs ' + pathCode};
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const stamp = ghStamp(new Date()) + (attempt ? '-' + (attempt + 1) : '');
+    const req = ghBuildRequest(Object.assign({slug: stamp}, cfg), envelope, stamp);
+    let resp;
+    try { resp = await fetch(req.url, req.init); }
+    catch (e) { return 'нет соединения с GitHub.'; }
+    if (resp.status === 201 || resp.status === 200) return null;
+    if (resp.status === 422 && attempt < 2) continue;
+    return 'GitHub ответил ошибкой ' + resp.status + '.';
+  }
+  return 'не удалось подобрать свободное имя файла.';
+}
+// <<< needs-core
+
+// >>> needs-form-core — заведённые строки потребностей в форме начальника участка.
+let ND_ROWS = [];
+let ND_BUILT = '';
+let ND_SHOW_DELIVERED = false;
+// client_id строк, уже лежащих в реестре: такие из черновика убираются, чтобы
+// одна заявка не висела в форме дважды — в списке и в таблице новых строк.
+let ND_REG_CIDS = new Set();
+
+function ndFormRows() {
+  return ndApplyLocal(ND_ROWS, ndLocalLoad(OBJECT_CODE, ND_BUILT));
+}
+
+function ndFormRender() {
+  const rows = ndFormRows();
+  const delivered = rows.filter(r => r.status === ND_DELIVERED);
+  const open = rows.filter(r => r.status !== ND_DELIVERED);
+  const shown = ND_SHOW_DELIVERED ? rows : open;
+  const box = document.getElementById('ndReg');
+  if (!box) return;
+  box.hidden = !rows.length;
+  document.getElementById('ndRegCount').textContent = rows.length
+    ? 'Заведено строк: ' + rows.length + (delivered.length ? ', из них доставлено: ' + delivered.length : '')
+    : '';
+  const t = document.getElementById('ndShowDelivered');
+  t.hidden = !delivered.length;
+  t.textContent = ND_SHOW_DELIVERED ? 'Скрыть доставленные'
+                                    : 'Показать доставленные (' + delivered.length + ')';
+  document.getElementById('ndRegTable').hidden = !shown.length;
+  document.getElementById('ndRegBody').innerHTML = shown.map(r =>
+    '<tr data-need="' + ndEsc(r.need_id) + '">' +
+    '<td><span class="nd-st ' + ndStatusClass(r.status) + '">' + ndEsc(r.status) + '</span>' +
+    (r.local ? '<span class="nd-local">отмечено, сайт обновится через 5–10 мин</span>' : '') +
+    '</td><td>' + ndEsc(r.kind || '') + '</td><td>' + ndEsc(r.description || '') + '</td>' +
+    '<td>' + ndEsc(r.qty === null || r.qty === undefined ? '' : r.qty) + '</td>' +
+    '<td>' + ndEsc(ndMoney(r.amount_rub)) + '</td><td>' + ndEsc(ndRuDate(r.need_by)) + '</td>' +
+    '<td>' + ndEsc(r.expense_type === ND_SITE ? 'Общие площадки' : 'Прямые') + '</td>' +
+    '<td>' + (r.status === ND_DELIVERED ? '' :
+      '<button type="button" class="nd-deliver" data-nd-deliver="' + ndEsc(r.need_id) +
+      '">Доставлено</button>') + '</td></tr>').join('');
+}
+
+function ndMsg(text, kind) {
+  const el = document.getElementById('ndMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'nd-msg' + (kind ? ' ' + kind : '');
+}
+
+async function ndDeliver(needId, btn) {
+  const row = ND_ROWS.filter(r => r.need_id === needId)[0];
+  if (!row) return;
+  if (!window.confirm('Отметить «Доставлено на объект»: ' + (row.description || needId) + '?')) return;
+  btn.disabled = true;
+  btn.textContent = 'отправляется…';
+  ndMsg('');
+  const at = new Date().toISOString();
+  const err = await ndSendOps(OBJECT_CODE,
+    [{op: 'status', need_id: needId, status: ND_DELIVERED, at: at}], WHO);
+  if (err) {
+    ndMsg('Отметка не ушла: ' + err + ' Попробуйте ещё раз.', 'bad');
+    ndFormRender();
+    return;
+  }
+  const local = ndLocalLoad(OBJECT_CODE, ND_BUILT);
+  local[needId] = {status: ND_DELIVERED, at: at};
+  ndLocalSave(OBJECT_CODE, local);
+  ndMsg('Отмечено «Доставлено». Сметный отдел увидит это после обновления сайта (5–10 минут).', 'ok');
+  ndFormRender();
+}
+
+// Строки черновика, которые уже приняты в реестр, — убрать из таблицы новых.
+function ndDropRegisteredFromDraft() {
+  if (!ND_REG_CIDS.size) return;
+  let removed = 0;
+  document.querySelectorAll('#needsTbody tr[data-cid]').forEach(tr => {
+    if (ND_REG_CIDS.has(tr.dataset.cid)) { tr.remove(); removed++; }
+  });
+  if (removed) {
+    if (!document.querySelector('#needsTbody tr')) addNeedRow();
+    draftSave();
+  }
+}
+
+async function ndFormSetup(section, who) {
+  if (!section) return;
+  const data = await secOpen(section, who && who.key);
+  if (!data) return;
+  ND_ROWS = data.rows || [];
+  ND_BUILT = data.built_at || '';
+  ND_REG_CIDS = new Set(ND_ROWS.map(r => r.client_id).filter(Boolean));
+  document.getElementById('ndShowDelivered').addEventListener('click', guard(() => {
+    ND_SHOW_DELIVERED = !ND_SHOW_DELIVERED;
+    ndFormRender();
+  }));
+  document.getElementById('ndRegBody').addEventListener('click', guard(e => {
+    const btn = e.target.closest('[data-nd-deliver]');
+    if (btn) ndDeliver(btn.dataset.ndDeliver, btn);
+  }));
+  ndFormRender();
+  ndDropRegisteredFromDraft();
+}
+// <<< needs-form-core
 
 // >>> help-core — модальное окно «Инструкция».
 // helpInit(who) вызывается из bootstrap() после успешной проверки ключа.
@@ -3628,6 +3899,12 @@ async function bootstrap() {
 
   wire();
   syncToolbarHeight();
+  // Сбой в блоке потребностей не должен закрывать форму отчёта целиком:
+  // bootstrap().catch ниже показывает «Нет доступа».
+  if (NEEDS_SECTION) {
+    try { await ndFormSetup(NEEDS_SECTION, WHO); }
+    catch (e) { if (window.console) console.warn('потребности: ' + e); }
+  }
   if (JOURNAL_SECTION) await jnSetup(JOURNAL_SECTION, WHO);
   helpInit(WHO);
 }

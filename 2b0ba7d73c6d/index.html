@@ -191,6 +191,11 @@ a:hover{text-decoration:underline}
 хватает — напишите об этом в форме отчёта, в поле «Замечания к списку работ».</p>
 </div>
 
+<div class="plan-block" id="snabBlock" hidden>
+<h2>Потребности на снабжение — сметный отдел</h2>
+<ul><li><a id="snabLink" href="snab.html">Заявки по всем объектам: согласовать и выгрузить в Excel</a></li></ul>
+</div>
+
 <div class="plan-block" id="archiveBlock" hidden>
 <h2>Архив — завершённые объекты</h2>
 <ul id="archiveList"></ul>
@@ -1743,6 +1748,13 @@ async function bootstrap() {
               o.archived_at.slice(0, 4)) + '</span>' : '') +
         '</li>').join('');
     }
+  }
+
+  // Страница сметного отдела — офису и директору. Начальнику участка ссылка не
+  // показывается, а страница его всё равно не пустит.
+  if (authMayEditPlan(who)) {
+    document.getElementById('snabBlock').hidden = false;
+    document.getElementById('snabLink').href = authLink('snab.html', who);
   }
 
   // Раздел «Сотрудники». Не директору он не расшифруется, поэтому проверка
